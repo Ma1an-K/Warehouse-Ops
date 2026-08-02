@@ -150,7 +150,7 @@ export async function buildTimesheetBlob(args: TimesheetArgs): Promise<Blob> {
 const safeName = (name: string) => name.replace(/[^\w -]/g, '').trim() || 'Employee'
 
 /**
- * `2026-07-30 TimeSheets.xlsx` for everyone, `2026-07-30 Matan TimeSheet.xlsx` for
+ * `2026-07-30 TimeSheets.xlsx` for everyone, `2026-07-30 Alex Moreau TimeSheet.xlsx` for
  * one person. The date is the week's START, which is what identifies the pay week.
  */
 export function timesheetFileName(from: string, personName?: string): string {

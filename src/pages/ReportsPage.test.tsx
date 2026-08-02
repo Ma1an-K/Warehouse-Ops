@@ -19,14 +19,14 @@ vi.mock('../lib/timesheetWorkbook', () => ({ downloadTimesheetWorkbook: (...a: u
 const setVisibility = vi.fn()
 vi.mock('../lib/timesheets', () => ({
   useActiveUsers: () => ({ data: [
-    { id: 'u1', name: 'Matan', show_in_timesheets: true },
+    { id: 'u1', name: 'Alex Moreau', show_in_timesheets: true },
     { id: 'u2', name: 'Tom', show_in_timesheets: true },
     { id: 'u3', name: 'Office Admin', show_in_timesheets: false },
   ] }),
   useSetTimesheetVisibility: () => ({ mutate: setVisibility }),
   // the current pay week is Thu 30 Jul - Wed 5 Aug 2026
   useShiftsInRange: () => ({ data: [
-    { user_id: 'u1', user_name: 'Matan', work_date: '2026-07-30', time_in: '10:30:00', time_out: '17:30:00', total_hours: 7 },
+    { user_id: 'u1', user_name: 'Alex Moreau', work_date: '2026-07-30', time_in: '10:30:00', time_out: '17:30:00', total_hours: 7 },
     { user_id: 'u2', user_name: 'Tom', work_date: '2026-08-03', time_in: '08:00:00', time_out: '16:00:00', total_hours: 8 },
   ] }),
   useManufacturedBetween: () => ({ data: [{ made_on: '2026-07-30', product_id: 'p1', size_code: '5L', quantity: 3 }] }),
@@ -37,13 +37,13 @@ beforeEach(() => { download.mockClear() })
 test('starts on the Manufacturing view', () => {
   render(<ReportsPage />)
   expect(screen.getByText('Products')).toBeInTheDocument()      // the grid header
-  expect(screen.queryByLabelText('show Matan')).toBeNull()
+  expect(screen.queryByLabelText('show Alex Moreau')).toBeNull()
 })
 
 test('the pill switches to Timesheets and back', async () => {
   render(<ReportsPage />)
   await userEvent.click(screen.getByRole('button', { name: /timesheets/i }))
-  expect(screen.getByLabelText('show Matan')).toBeInTheDocument()
+  expect(screen.getByLabelText('show Alex Moreau')).toBeInTheDocument()
   expect(screen.queryByText('Products')).toBeNull()
   await userEvent.click(screen.getByRole('button', { name: /^manufacturing$/i }))
   expect(screen.getByText('Products')).toBeInTheDocument()
@@ -59,8 +59,8 @@ test('timesheets open on the current pay week', async () => {
 test('the table lists all seven days for the selected employee', async () => {
   render(<ReportsPage />)
   await userEvent.click(screen.getByRole('button', { name: /timesheets/i }))
-  // Matan is first alphabetically, so selected by default
-  expect(screen.getByLabelText('show Matan')).toHaveAttribute('aria-pressed', 'true')
+  // Alex Moreau is first alphabetically, so selected by default
+  expect(screen.getByLabelText('show Alex Moreau')).toHaveAttribute('aria-pressed', 'true')
   expect(screen.getByText('30/07/2026')).toBeInTheDocument()
   expect(screen.getByText('05/08/2026')).toBeInTheDocument()
   expect(screen.getByText('10:30')).toBeInTheDocument()   // seconds stripped
@@ -73,7 +73,7 @@ test('switching employee shows their hours instead', async () => {
   await userEvent.click(screen.getByRole('button', { name: /timesheets/i }))
   await userEvent.click(screen.getByLabelText('show Tom'))
   expect(screen.getByText('08:00')).toBeInTheDocument()
-  expect(screen.queryByText('10:30')).toBeNull()          // Matan's hours are gone
+  expect(screen.queryByText('10:30')).toBeNull()          // Alex Moreau's hours are gone
   expect(screen.getByLabelText('week total')).toHaveTextContent('Week total: 8')
 })
 
@@ -99,7 +99,7 @@ test("everyone's download sends the week, everybody's shifts and the manufacturi
   await userEvent.click(screen.getByRole('button', { name: /download everyone/i }))
   await waitFor(() => expect(download).toHaveBeenCalledWith(expect.objectContaining({
     from: '2026-07-30', to: '2026-08-05',
-    shifts: expect.arrayContaining([expect.objectContaining({ user_name: 'Matan' })]),
+    shifts: expect.arrayContaining([expect.objectContaining({ user_name: 'Alex Moreau' })]),
     records: [expect.objectContaining({ made_on: '2026-07-30' })],
     products: [{ id: 'p1', name: 'Citrus Degreaser' }],
     includeManufacturing: true,
@@ -110,10 +110,10 @@ test("everyone's download sends the week, everybody's shifts and the manufacturi
 test('the personal download is limited to the selected employee, without manufacturing', async () => {
   render(<ReportsPage />)
   await userEvent.click(screen.getByRole('button', { name: /timesheets/i }))
-  await userEvent.click(screen.getByRole('button', { name: /download Matan/i }))
+  await userEvent.click(screen.getByRole('button', { name: /download Alex Moreau/i }))
   await waitFor(() => expect(download).toHaveBeenCalledWith(expect.objectContaining({
     from: '2026-07-30', to: '2026-08-05',
-    onlyUserId: 'u1', personName: 'Matan', includeManufacturing: false,
+    onlyUserId: 'u1', personName: 'Alex Moreau', includeManufacturing: false,
   })))
 })
 
@@ -134,7 +134,7 @@ test('hidden people get no pill, but can be re-included from Manage people', asy
 
   await userEvent.click(screen.getByRole('button', { name: /manage people/i }))
   const dialog = screen.getByRole('dialog')
-  expect(within(dialog).getByLabelText('include Matan')).toBeChecked()
+  expect(within(dialog).getByLabelText('include Alex Moreau')).toBeChecked()
   expect(within(dialog).getByLabelText('include Office Admin')).not.toBeChecked()
 
   await userEvent.click(within(dialog).getByLabelText('include Office Admin'))

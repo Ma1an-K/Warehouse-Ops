@@ -15,9 +15,9 @@ beforeEach(() => { rpcMock.mockClear() })
 
 test('useCreateOrder passes notes through', async () => {
   const { result } = renderHook(() => useCreateOrder(), { wrapper })
-  await result.current.mutateAsync({ customer: 'Coles', invoice: 'INV-1', allocate: true, lines: [], notes: 'Handwritten: MYERS' })
+  await result.current.mutateAsync({ customer: 'Kingsmere Supply Partners', invoice: 'INV-1', allocate: true, lines: [], notes: 'Handwritten: MYERS' })
   expect(rpcMock).toHaveBeenCalledWith('create_order', {
-    p_customer: 'Coles', p_invoice: 'INV-1', p_allocate: true, p_lines: [], p_notes: 'Handwritten: MYERS',
+    p_customer: 'Kingsmere Supply Partners', p_invoice: 'INV-1', p_allocate: true, p_lines: [], p_notes: 'Handwritten: MYERS',
   })
 })
 

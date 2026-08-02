@@ -31,7 +31,7 @@ test('manufacturing sheet names fit Excel\'s 31-character limit', () => {
 test('builds a workbook with an employee sheet and a manufacturing sheet', async () => {
   const blob = await buildTimesheetBlob({
     from: '2026-06-18', to: '2026-06-24',
-    shifts: [shift('u1', 'Matan', '2026-06-18', '10:30', '18:30', 8)],
+    shifts: [shift('u1', 'Alex Moreau', '2026-06-18', '10:30', '18:30', 8)],
     records: [made('2026-06-18', 'p1', '20L', 2)],
     products: PRODUCTS,
   })
@@ -51,7 +51,7 @@ test('incomplete shifts are not treated as worked days', async () => {
   // a row with no total_hours has no usable times, so the employee gets no sheet
   const blob = await buildTimesheetBlob({
     from: '2026-06-18', to: '2026-06-24',
-    shifts: [shift('u1', 'Matan', '2026-06-18', '10:30', null, null)],
+    shifts: [shift('u1', 'Alex Moreau', '2026-06-18', '10:30', null, null)],
     records: [], products: PRODUCTS,
   })
   // falls through to the "No data" sheet, which is still a valid file
@@ -63,8 +63,8 @@ test('several employees and several manufacturing days all build', async () => {
     from: '2026-06-18', to: '2026-06-24',
     shifts: [
       shift('u2', 'Tom', '2026-06-19', '08:00', '16:00', 8),
-      shift('u1', 'Matan', '2026-06-18', '10:30', '18:30', 8),
-      shift('u1', 'Matan', '2026-06-22', '12:00', '18:00', 6),
+      shift('u1', 'Alex Moreau', '2026-06-18', '10:30', '18:30', 8),
+      shift('u1', 'Alex Moreau', '2026-06-22', '12:00', '18:00', 6),
     ],
     records: [
       made('2026-06-24', 'p2', '5L', 8),
@@ -82,8 +82,8 @@ const ARGS = {
   from: '2026-06-18', to: '2026-06-24',
   shifts: [
     shift('u2', 'Tom', '2026-06-19', '08:00', '16:00', 8),
-    shift('u1', 'Matan', '2026-06-18', '10:30', '18:30', 8),
-    shift('u1', 'Matan', '2026-06-22', '12:00', '18:00', 6),
+    shift('u1', 'Alex Moreau', '2026-06-18', '10:30', '18:30', 8),
+    shift('u1', 'Alex Moreau', '2026-06-22', '12:00', '18:00', 6),
   ],
   records: [made('2026-06-24', 'p2', '5L', 8), made('2026-06-18', 'p1', '20L', 2)],
   products: PRODUCTS,
@@ -91,29 +91,29 @@ const ARGS = {
 
 test('employees come first alphabetically, then days chronologically', () => {
   expect(buildTimesheetSheets(ARGS).map((s) => s.sheet)).toEqual([
-    'Matan', 'Tom', 'Thu 2026-06-18 Manufacturing', 'Wed 2026-06-24 Manufacturing',
+    'Alex Moreau', 'Tom', 'Thu 2026-06-18 Manufacturing', 'Wed 2026-06-24 Manufacturing',
   ])
 })
 
 test('an employee sheet lists all seven days, blank where they did not work', () => {
-  const matan = buildTimesheetSheets(ARGS)[0]
+  const alex = buildTimesheetSheets(ARGS)[0]
   // header + 7 days + week total
-  expect(matan.data).toHaveLength(9)
-  const dates = matan.data.slice(1, 8).map((row) => (row[0] as { value: string }).value)
+  expect(alex.data).toHaveLength(9)
+  const dates = alex.data.slice(1, 8).map((row) => (row[0] as { value: string }).value)
   expect(dates).toEqual(['18/06/2026', '19/06/2026', '20/06/2026', '21/06/2026', '22/06/2026', '23/06/2026', '24/06/2026'])
   // Thursday worked 10:30-18:30
-  const thu = matan.data[1] as { value?: number }[]
+  const thu = alex.data[1] as { value?: number }[]
   expect(thu[2].value).toBe(0.4375)
   expect(thu[4].value).toBe(8)
   // Friday not worked — no times, no total
-  const fri = matan.data[2] as { value?: number }[]
+  const fri = alex.data[2] as { value?: number }[]
   expect(fri[2].value).toBeUndefined()
   expect(fri[4].value).toBeUndefined()
 })
 
 test('the week total sits in the Total_hours column, not a labelled row', () => {
-  const matan = buildTimesheetSheets(ARGS)[0]
-  const totalRow = matan.data[8] as ({ value?: string | number } | null)[]
+  const alex = buildTimesheetSheets(ARGS)[0]
+  const totalRow = alex.data[8] as ({ value?: string | number } | null)[]
   expect(totalRow[0]).toBeNull()                      // no cell at all, not a blank one
   expect(totalRow[4]!.value).toBe('Week total: 14')   // 8 + 6
 })
@@ -137,13 +137,13 @@ test('an empty range produces a single explanatory sheet', () => {
 
 test('a personal workbook is one sheet, with no manufacturing days', () => {
   const sheets = buildTimesheetSheets({ ...ARGS, onlyUserId: 'u1', includeManufacturing: false })
-  expect(sheets.map((s) => s.sheet)).toEqual(['Matan'])
+  expect(sheets.map((s) => s.sheet)).toEqual(['Alex Moreau'])
 })
 
 test("everyone's workbook keeps the manufacturing days, as the example file does", () => {
   const sheets = buildTimesheetSheets({ ...ARGS, includeManufacturing: true })
   expect(sheets.map((s) => s.sheet)).toEqual([
-    'Matan', 'Tom', 'Thu 2026-06-18 Manufacturing', 'Wed 2026-06-24 Manufacturing',
+    'Alex Moreau', 'Tom', 'Thu 2026-06-18 Manufacturing', 'Wed 2026-06-24 Manufacturing',
   ])
 })
 
@@ -154,7 +154,7 @@ test('a personal workbook for someone who did not work still builds', () => {
 
 test('workbook filenames follow the agreed naming', () => {
   expect(timesheetFileName('2026-07-30')).toBe('2026-07-30 TimeSheets.xlsx')
-  expect(timesheetFileName('2026-07-30', 'Matan')).toBe('2026-07-30 Matan TimeSheet.xlsx')
+  expect(timesheetFileName('2026-07-30', 'Alex Moreau')).toBe('2026-07-30 Alex Moreau TimeSheet.xlsx')
   // names with punctuation still make a usable filename
   expect(timesheetFileName('2026-07-30', "Ridgeway O'Brien")).toBe('2026-07-30 Ridgeway OBrien TimeSheet.xlsx')
   expect(timesheetFileName('2026-07-30', '///')).toBe('2026-07-30 Employee TimeSheet.xlsx')

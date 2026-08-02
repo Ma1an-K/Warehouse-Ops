@@ -10,7 +10,7 @@ vi.mock('../lib/payweek', async (orig) => ({
 
 let role = 'employee'
 vi.mock('../auth/useAuth', () => ({
-  useAuth: () => ({ user: { id: 'u1', name: 'Matan', role }, role, status: 'authed' }),
+  useAuth: () => ({ user: { id: 'u1', name: 'Alex Moreau', role }, role, status: 'authed' }),
 }))
 
 const line = (product_id: string, product_name: string, size_code: string, needed: number, allocated: number) =>
@@ -22,7 +22,7 @@ const order = (id: string, customer: string, created_at: string, lines: ReturnTy
 
 let orders = [
   order('o4', 'Metro', '2026-01-04', [line('p4', 'Bin & Chute Wash', '20L', 2, 0)]),
-  order('o1', 'Coles', '2026-01-01', [line('p1', 'Neutral Floor Wash', '5L', 20, 2), line('p2', 'Heavy Duty Solvent', '5L', 9, 0)]),
+  order('o1', 'Kingsmere Supply Partners', '2026-01-01', [line('p1', 'Neutral Floor Wash', '5L', 20, 2), line('p2', 'Heavy Duty Solvent', '5L', 9, 0)]),
   order('o2', 'Woolies', '2026-01-02', [line('p3', 'Multi-Purpose Base', '750ml', 4, 0)]),
   order('o3', 'Bunnings', '2026-01-03', [line('p1', 'Neutral Floor Wash', '5L', 6, 0)]),
 ]
@@ -46,7 +46,7 @@ beforeEach(() => { role = 'employee' })
 
 test('greets the signed-in user', () => {
   render(wrap(<DashboardPage />))
-  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/Good (morning|afternoon|evening), Matan/)
+  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/Good (morning|afternoon|evening), Alex Moreau/)
 })
 
 test('quick actions link to scanning and recording', () => {
@@ -67,11 +67,11 @@ test('products to manufacture are counted and listed, with a way through', () =>
 test('orders in progress list oldest first, with how much of each is allocated', () => {
   render(wrap(<DashboardPage />))
   expect(screen.getAllByRole('link', { name: /open orders/i })[0]).toHaveAttribute('href', '/orders')
-  expect(screen.getByText('Coles')).toBeInTheDocument()      // oldest first
+  expect(screen.getByText('Kingsmere Supply Partners')).toBeInTheDocument()      // oldest first
   expect(screen.getByText('Woolies')).toBeInTheDocument()
   expect(screen.getByText('Bunnings')).toBeInTheDocument()
   expect(screen.getByText('Metro')).toBeInTheDocument()      // five fit now
-  expect(screen.getByText('0/2')).toBeInTheDocument()        // Coles: neither line filled
+  expect(screen.getByText('0/2')).toBeInTheDocument()        // Kingsmere Supply Partners: neither line filled
 })
 
 test("Made today totals the day's manufacturing", async () => {

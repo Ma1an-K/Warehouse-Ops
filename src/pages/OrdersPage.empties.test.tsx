@@ -13,7 +13,7 @@ vi.mock('../lib/orders', async (orig) => ({
   useOrderCounts: () => ({ data: { in_progress: 1, wrapped: 0 } }),
   useOrders: (status: string) => ({
     data: status === 'in_progress' ? [{
-      id: 'o1', customer_name: 'Coles', invoice_number: 'INV-1', notes: null,
+      id: 'o1', customer_name: 'Kingsmere Supply Partners', invoice_number: 'INV-1', notes: null,
       created_at: '2026-01-01T00:00:00Z', status: 'in_progress', allocate_on: true, weight_kg: 60,
       lines: [
         { product_id: 'p1', product_name: 'Heavy Duty Solvent', size_code: '5L', qty_needed: 6, qty_allocated: 1, box_weight_kg: 15, is_empty: false },
@@ -28,7 +28,7 @@ const wrap = (ui: React.ReactNode) => <QueryClientProvider client={queryClient}>
 
 test('an empty line reads as "<product> Empty" with a unit count, not a fraction', async () => {
   render(wrap(<OrdersPage />))
-  await userEvent.click(screen.getByRole('button', { name: /expand Coles/i }))
+  await userEvent.click(screen.getByRole('button', { name: /expand Kingsmere Supply Partners/i }))
   // name and size sit in separate spans so the size can be muted
   expect(screen.getByText(/Toilet Bowl Gel Empty/)).toBeInTheDocument()
   expect(screen.getByText('· 750ml')).toBeInTheDocument()
@@ -47,7 +47,7 @@ test('the box total excludes empties but the allocated-products count includes t
 
 test('a short line on an in-progress card offers Manufacture, full and empty lines do not', async () => {
   render(wrap(<OrdersPage />))
-  await userEvent.click(screen.getByRole('button', { name: /expand Coles/i }))
+  await userEvent.click(screen.getByRole('button', { name: /expand Kingsmere Supply Partners/i }))
   // Heavy Duty Solvent is 1/6 → short by 5
   expect(screen.getByRole('button', { name: /manufacture 5/i })).toBeInTheDocument()
   // the empty line is always complete, so it must not offer one
@@ -56,7 +56,7 @@ test('a short line on an in-progress card offers Manufacture, full and empty lin
 
 test('a short line offers Allocate only while live stock has boxes for it', async () => {
   render(wrap(<OrdersPage />))
-  await userEvent.click(screen.getByRole('button', { name: /expand Coles/i }))
+  await userEvent.click(screen.getByRole('button', { name: /expand Kingsmere Supply Partners/i }))
   // Heavy Duty Solvent is 1/6 with 2 on the shelf
   expect(screen.getByRole('button', { name: /allocate from stock 2/i })).toBeInTheDocument()
   // the empty line is complete and never stocked, so it offers neither action

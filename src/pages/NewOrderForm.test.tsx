@@ -34,7 +34,7 @@ test('builds a line and submits create_order', async () => {
 
 test('an empty-bottle line is submitted with empty: true', async () => {
   render(wrap(<NewOrderForm onDone={() => {}} />))
-  await userEvent.type(screen.getByLabelText('customer'), 'Coles')
+  await userEvent.type(screen.getByLabelText('customer'), 'Kingsmere Supply Partners')
   await userEvent.click(screen.getByRole('button', { name: 'product' }))
   await userEvent.click(screen.getByRole('option', { name: 'Floor' }))
   await userEvent.click(screen.getByRole('button', { name: '5L' }))

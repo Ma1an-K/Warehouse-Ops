@@ -16,7 +16,7 @@ vi.mock('../lib/orders', async (orig) => ({
   ...(await orig<typeof import('../lib/orders')>()),
   useOrders: () => ({
     data: [
-      { id: 'o1', customer_name: 'Coles', invoice_number: 'INV-1', notes: null, created_at: '2026-01-01T00:00:00Z', status: 'in_progress', allocate_on: true, weight_kg: 0, lines: [line('p1', 'Neutral Floor Wash', '5L', 8, 0)] },
+      { id: 'o1', customer_name: 'Kingsmere Supply Partners', invoice_number: 'INV-1', notes: null, created_at: '2026-01-01T00:00:00Z', status: 'in_progress', allocate_on: true, weight_kg: 0, lines: [line('p1', 'Neutral Floor Wash', '5L', 8, 0)] },
       { id: 'o2', customer_name: 'Woolies', invoice_number: 'INV-2', notes: null, created_at: '2026-01-02T00:00:00Z', status: 'in_progress', allocate_on: true, weight_kg: 0, lines: [line('p1', 'Neutral Floor Wash', '5L', 9, 0)] },
       { id: 'o3', customer_name: 'Metro', invoice_number: 'INV-3', notes: null, created_at: '2026-01-03T00:00:00Z', status: 'in_progress', allocate_on: true, weight_kg: 0, lines: [line('p1', 'Neutral Floor Wash', '5L', 7, 0)] },
     ],
@@ -40,7 +40,7 @@ test('expanding a row lists the waiting orders oldest first with their needs', a
   await userEvent.click(screen.getByRole('button', { name: /expand Neutral Floor Wash 5L/i }))
   const rows = screen.getAllByText(/needs \d+/).map((el) => el.textContent)
   expect(rows).toEqual(['needs 8', 'needs 9', 'needs 7'])
-  expect(screen.getByText(/Coles/)).toBeInTheDocument()
+  expect(screen.getByText(/Kingsmere Supply Partners/)).toBeInTheDocument()
 })
 
 test('quick manufacture confirms then sends make and the oldest-first order ids', async () => {

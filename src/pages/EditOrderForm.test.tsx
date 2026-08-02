@@ -24,7 +24,7 @@ vi.mock('../lib/products', () => ({
 }))
 
 const order: Order = {
-  id: 'o1', customer_name: 'Coles', invoice_number: 'INV-1', notes: null, created_at: '2026-01-01T00:00:00Z',
+  id: 'o1', customer_name: 'Kingsmere Supply Partners', invoice_number: 'INV-1', notes: null, created_at: '2026-01-01T00:00:00Z',
   status: 'in_progress', allocate_on: true, weight_kg: 0,
   lines: [
     { product_id: 'p1', product_name: 'Floor', size_code: '5L', qty_needed: 12, qty_allocated: 2, box_weight_kg: 15, is_empty: false },
@@ -37,12 +37,12 @@ beforeEach(() => { edit.mockClear(); edit.mockResolvedValue({ ok: true, shortfal
 
 test('opens pre-filled and saving untouched sends current values', async () => {
   render(wrap(<EditOrderForm order={order} onDone={() => {}} />))
-  expect(screen.getByLabelText('customer')).toHaveValue('Coles')
+  expect(screen.getByLabelText('customer')).toHaveValue('Kingsmere Supply Partners')
   expect(screen.getByLabelText('needed Floor 5L')).toHaveValue(12)
   expect(screen.getByLabelText('allocated Floor 5L')).toHaveTextContent('2/12')
   await userEvent.click(screen.getByRole('button', { name: /save changes/i }))
   await waitFor(() => expect(edit).toHaveBeenCalledWith({
-    orderId: 'o1', customer: 'Coles', invoice: 'INV-1', notes: null,
+    orderId: 'o1', customer: 'Kingsmere Supply Partners', invoice: 'INV-1', notes: null,
     lines: [
       { product_id: 'p1', size_code: '5L', qty_needed: 12, qty_allocated: 2, is_empty: false },
       { product_id: 'p2', size_code: '1L', qty_needed: 4, qty_allocated: 4, is_empty: false },

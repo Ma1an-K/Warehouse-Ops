@@ -13,7 +13,7 @@ vi.mock('../lib/orders', async (orig) => ({
   ...(await orig<typeof import('../lib/orders')>()),
   useOrders: () => ({
     data: [
-      { id: 'o1', customer_name: 'Coles', invoice_number: 'INV-1', notes: null, created_at: '2026-01-01T00:00:00Z', status: 'in_progress', allocate_on: true, weight_kg: 0,
+      { id: 'o1', customer_name: 'Kingsmere Supply Partners', invoice_number: 'INV-1', notes: null, created_at: '2026-01-01T00:00:00Z', status: 'in_progress', allocate_on: true, weight_kg: 0,
         lines: [{ product_id: 'p1', product_name: 'Floor', size_code: '5L', qty_needed: 8, qty_allocated: 0, box_weight_kg: 15, is_empty: false }] },
       { id: 'o2', customer_name: 'Woolies', invoice_number: 'INV-2', notes: null, created_at: '2026-01-02T00:00:00Z', status: 'in_progress', allocate_on: true, weight_kg: 0,
         lines: [{ product_id: 'p1', product_name: 'Floor', size_code: '5L', qty_needed: 9, qty_allocated: 0, box_weight_kg: 15, is_empty: false }] },
@@ -40,7 +40,7 @@ test('picker lists only in-progress orders short on the chosen product AND size'
   render(wrap(<ManufacturingPage />))
   await fillForm('10')
   await userEvent.click(screen.getByLabelText(/allocate to an order/i))
-  expect(await screen.findByText(/Coles/)).toBeInTheDocument()
+  expect(await screen.findByText(/Kingsmere Supply Partners/)).toBeInTheDocument()
   expect(screen.getByText(/Woolies/)).toBeInTheDocument()
   expect(screen.queryByText(/Metro/)).toBeNull() // different size
 })
@@ -49,7 +49,7 @@ test('selecting orders updates the allocated / to-stock counter', async () => {
   render(wrap(<ManufacturingPage />))
   await fillForm('20')
   await userEvent.click(screen.getByLabelText(/allocate to an order/i))
-  await userEvent.click(await screen.findByRole('button', { name: /Coles/ }))
+  await userEvent.click(await screen.findByRole('button', { name: /Kingsmere Supply Partners/ }))
   expect(screen.getByText(/Allocated 8 \/ 20/)).toBeInTheDocument()
   expect(screen.getByText(/12 to live stock/)).toBeInTheDocument()
 })
@@ -58,7 +58,7 @@ test('an order too big for the remaining batch is disabled with a hint', async (
   render(wrap(<ManufacturingPage />))
   await fillForm('10')
   await userEvent.click(screen.getByLabelText(/allocate to an order/i))
-  await userEvent.click(await screen.findByRole('button', { name: /Coles/ })) // 8 of 10, 2 left
+  await userEvent.click(await screen.findByRole('button', { name: /Kingsmere Supply Partners/ })) // 8 of 10, 2 left
   const woolies = screen.getByRole('button', { name: /Woolies/ })
   expect(woolies).toBeDisabled()
   expect(woolies).toHaveTextContent(/only 2 left/i)
@@ -83,13 +83,13 @@ test('confirm is disabled until the form is valid, and the form resets on succes
 })
 
 test('STALE_PLAN shows the mapped sentence and preserves product/size/qty', async () => {
-  record.mockResolvedValue({ ok: false, error_code: 'STALE_PLAN', order_id: 'o1', customer_name: 'Coles', invoice_number: 'INV-1', reason: 'already_full' })
+  record.mockResolvedValue({ ok: false, error_code: 'STALE_PLAN', order_id: 'o1', customer_name: 'Kingsmere Supply Partners', invoice_number: 'INV-1', reason: 'already_full' })
   render(wrap(<ManufacturingPage />))
   await fillForm('10')
   await userEvent.click(screen.getByLabelText(/allocate to an order/i))
-  await userEvent.click(await screen.findByRole('button', { name: /Coles/ }))
+  await userEvent.click(await screen.findByRole('button', { name: /Kingsmere Supply Partners/ }))
   await userEvent.click(screen.getByRole('button', { name: /record/i }))
-  expect(await screen.findByText(/Coles \(INV-1\) has already been filled by someone else/)).toBeInTheDocument()
+  expect(await screen.findByText(/Kingsmere Supply Partners \(INV-1\) has already been filled by someone else/)).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'product' })).toHaveTextContent('Floor') // entry preserved
   expect(screen.getByLabelText('quantity')).toHaveValue(10)
 })
