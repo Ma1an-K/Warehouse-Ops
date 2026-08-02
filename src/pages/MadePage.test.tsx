@@ -13,7 +13,7 @@ vi.mock('../lib/madeWorkbook', () => ({ downloadMadeWorkbook: (...a: unknown[]) 
 vi.mock('../lib/products', () => ({
   useProductsInCatalogueOrder: () => ({ data: [
     { id: 'p1', name: 'Citrus Degreaser' },
-    { id: 'p2', name: 'Heavy Duty Solvent Solvent' },
+    { id: 'p2', name: 'Heavy Duty Solvent' },
     { id: 'p3', name: 'Neutral Floor Wash' },
   ] }),
 }))
@@ -42,7 +42,7 @@ test('renders every product with quantities in the right cells and blanks elsewh
   render(<MadePage />)
   // columns are 500ml, 750ml, 1L, 5L, 10L, 20L
   expect(cells('Neutral Floor Wash')).toEqual(['', '', '', '8', '', '1'])
-  expect(cells('Heavy Duty Solvent Solvent')).toEqual(['', '', '', '', '6', ''])   // two runs summed
+  expect(cells('Heavy Duty Solvent')).toEqual(['', '', '', '', '6', ''])   // two runs summed
   expect(cells('Citrus Degreaser')).toEqual(['', '', '', '', '', ''])       // nothing made
 })
 

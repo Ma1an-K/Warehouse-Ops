@@ -2,14 +2,14 @@ import { buildMadeGrid, MADE_SIZES } from './manufacturedGrid'
 
 const PRODUCTS = [
   { id: 'p1', name: 'Citrus Degreaser' },
-  { id: 'p2', name: 'Heavy Duty Solvent Solvent' },
+  { id: 'p2', name: 'Heavy Duty Solvent' },
   { id: 'p3', name: 'Neutral Floor Wash' },
 ]
 const col = (size: string) => MADE_SIZES.indexOf(size)
 
 test('every product gets a row even when nothing was made', () => {
   const grid = buildMadeGrid(PRODUCTS, [])
-  expect(grid.rows.map((r) => r.product_name)).toEqual(['Citrus Degreaser', 'Heavy Duty Solvent Solvent', 'Neutral Floor Wash'])
+  expect(grid.rows.map((r) => r.product_name)).toEqual(['Citrus Degreaser', 'Heavy Duty Solvent', 'Neutral Floor Wash'])
   expect(grid.rows.every((r) => r.cells.every((c) => c === null))).toBe(true)
   expect(grid.total).toBe(0)
 })

@@ -47,7 +47,7 @@ test('parses the nine-line response recorded from a second recorded response', (
       ['Odour Neutraliser Empty', '750ml', 2, null, 0], ['Oven & Grill', '500ml', 1, null, 0],
       ['Neutral Floor Wash', '5L', 3, null, 0], ['Urinal Blocks Fluid', '5L', 3, null, 0],
       ['Heavy Duty Solvent', '5L', 1, null, 0], ['Neutral Floor Wash', '20L', 1, null, 0],
-      ['Heavy Duty Solvent Solvent', '20L', 1, null, 0], ['Odour Neutraliser', '20L', 1, null, 0],
+      ['Heavy Duty Solvent', '20L', 1, null, 0], ['Odour Neutraliser', '20L', 1, null, 0],
       ['Multi-Purpose Base', '20L', 1, null, 0],
     ],
   } })

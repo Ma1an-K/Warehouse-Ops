@@ -5,6 +5,8 @@ orders, live stock, what needs making, and timesheets.
 
 **Live demo:** [coming soon](#) — sign in with PIN `1234`
 
+![Enzyme Wizard](public/hero.png)
+
 ---
 
 ## What it does
