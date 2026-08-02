@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <!-- viewport-fit=cover is what makes env(safe-area-inset-*) mean anything on
+         an iPhone; without it the drawer sits under the notch. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <!-- The brand navy, so the iOS status bar continues the logo. -->
+    <meta name="theme-color" content="#222946" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0d1614" media="(prefers-color-scheme: dark)" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Enzyme" />
+    <title>Enzyme Wizard</title>
+    <script>
+      // Painted before the first frame, or the app flashes white on a dark phone.
+      try {
+        var t = localStorage.getItem('ew-theme') || 'system'
+        var dark = t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
+        if (dark) document.documentElement.classList.add('dark')
+      } catch (e) { /* storage unavailable — light it is */ }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
