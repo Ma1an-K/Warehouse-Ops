@@ -8,7 +8,7 @@ vi.mock('../../lib/products', async (orig) => ({
   ...(await orig<typeof import('../../lib/products')>()),
   useProducts: (company: string) => ({
     data: company === 'EW'
-      ? [{ id: '1', name: 'No Rinse Floor', colour_hex: '#1188ff', company: 'EW', sizes: ['5L'] }]
+      ? [{ id: '1', name: 'Neutral Floor Wash', colour_hex: '#1188ff', company: 'EW', sizes: ['5L'] }]
       : [{ id: '2', name: 'Magic Spray', colour_hex: null, company: 'EM', sizes: [] }],
     isLoading: false,
   }),
@@ -31,11 +31,11 @@ const openCatalogue = () => userEvent.click(screen.getByRole('button', { name: '
 test('switching company closes an open product form', async () => {
   render(wrap(<AdminSettings />))
   await openCatalogue()
-  await userEvent.click(screen.getByRole('button', { name: /No Rinse Floor/ }))
-  expect(screen.getByLabelText(/name/i)).toHaveValue('No Rinse Floor')
+  await userEvent.click(screen.getByRole('button', { name: /Neutral Floor Wash/ }))
+  expect(screen.getByLabelText(/name/i)).toHaveValue('Neutral Floor Wash')
 
   await userEvent.click(screen.getByRole('button', { name: /enzyme magic/i }))
   // The Enzyme Wizard product must not still be open over the Enzyme Magic tab.
-  expect(screen.queryByDisplayValue('No Rinse Floor')).toBeNull()
+  expect(screen.queryByDisplayValue('Neutral Floor Wash')).toBeNull()
   expect(screen.getByRole('button', { name: /Magic Spray/ })).toBeInTheDocument()
 })

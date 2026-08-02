@@ -4,11 +4,11 @@
  *
  * Exact match wins first and is never overridden. Fuzzy matching runs only when
  * no catalogue name matches exactly, because the scanner's knowledge base and the
- * app catalogue drift: a real scan returned "No Rinse Floor Cleaner" (the Enzyme
- * Magic wording) for the Enzyme Wizard product "No Rinse Floor".
+ * app catalogue drift: a real scan returned "Neutral Floor Cleaner" (the Enzyme
+ * Magic wording) for the Enzyme Wizard product "Neutral Floor Wash".
  */
 
-/** Lowercase, punctuation to spaces, single-spaced. `Oven & Cooktop` → `oven cooktop`. */
+/** Lowercase, punctuation to spaces, single-spaced. `Oven & Grill` → `oven cooktop`. */
 const normalise = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
 
 const tokens = (s: string) => normalise(s).split(' ').filter(Boolean)

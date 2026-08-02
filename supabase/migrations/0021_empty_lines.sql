@@ -8,7 +8,7 @@
 alter table public.order_lines add column is_empty boolean not null default false;
 
 -- Line identity must include is_empty: one order can legitimately hold both
--- "Toilet Bowl 750ml" (boxes) and "Toilet Bowl 750ml Empty" (bottles).
+-- "Toilet Bowl Gel 750ml" (boxes) and "Toilet Bowl Gel 750ml Empty" (bottles).
 alter table public.order_lines drop constraint order_lines_order_id_product_id_size_code_key;
 alter table public.order_lines add constraint order_lines_line_uniq
   unique (order_id, product_id, size_code, is_empty);

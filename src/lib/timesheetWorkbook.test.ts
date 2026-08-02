@@ -1,7 +1,7 @@
 import { buildTimesheetBlob, buildTimesheetSheets, timeFraction, manufacturingSheetName, timesheetFileName } from './timesheetWorkbook'
 import type { ShiftRow, MadeDayRecord } from './timesheets'
 
-const PRODUCTS = [{ id: 'p1', name: 'All Purpose' }, { id: 'p2', name: 'No Rinse Floor' }]
+const PRODUCTS = [{ id: 'p1', name: 'Citrus Degreaser' }, { id: 'p2', name: 'Neutral Floor Wash' }]
 
 const shift = (user_id: string, user_name: string, work_date: string, time_in: string | null, time_out: string | null, total_hours: number | null): ShiftRow =>
   ({ user_id, user_name, work_date, time_in, time_out, total_hours })
@@ -123,7 +123,7 @@ test('a manufacturing sheet carries the product grid for that day only', () => {
   expect(thu.sheet).toBe('Thu 2026-06-18 Manufacturing')
   const header = thu.data[0] as { value: string }[]
   expect(header.map((c) => c.value)).toEqual(['Products', '500ml', '750ml', '1L', '5L', '10L', '20L'])
-  // All Purpose 20L = 2 on the 18th; No Rinse Floor's 5L belongs to the 24th
+  // Citrus Degreaser 20L = 2 on the 18th; Neutral Floor Wash's 5L belongs to the 24th
   const allPurpose = thu.data[1] as { value?: number }[]
   expect(allPurpose[6].value).toBe(2)
   const noRinse = thu.data[2] as { value?: number }[]
@@ -156,6 +156,6 @@ test('workbook filenames follow the agreed naming', () => {
   expect(timesheetFileName('2026-07-30')).toBe('2026-07-30 TimeSheets.xlsx')
   expect(timesheetFileName('2026-07-30', 'Matan')).toBe('2026-07-30 Matan TimeSheet.xlsx')
   // names with punctuation still make a usable filename
-  expect(timesheetFileName('2026-07-30', "Jim's O'Brien")).toBe('2026-07-30 Jims OBrien TimeSheet.xlsx')
+  expect(timesheetFileName('2026-07-30', "Ridgeway O'Brien")).toBe('2026-07-30 Ridgeway OBrien TimeSheet.xlsx')
   expect(timesheetFileName('2026-07-30', '///')).toBe('2026-07-30 Employee TimeSheet.xlsx')
 })

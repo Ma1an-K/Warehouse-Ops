@@ -12,19 +12,19 @@ vi.mock('../lib/scan', async (orig) => ({
 vi.mock('../lib/orders', () => ({ useCreateOrder: () => ({ mutateAsync: create, isPending: false }) }))
 vi.mock('../lib/products', () => ({
   useProducts: () => ({ data: [
-    { id: 'p1', name: 'No Rinse Floor', colour_hex: null, company: 'EW', sizes: ['5L', '1L'] },
-    { id: 'p2', name: 'Heavy Duty', colour_hex: null, company: 'EW', sizes: ['5L'] },
+    { id: 'p1', name: 'Neutral Floor Wash', colour_hex: null, company: 'EW', sizes: ['5L', '1L'] },
+    { id: 'p2', name: 'Heavy Duty Solvent', colour_hex: null, company: 'EW', sizes: ['5L'] },
   ] }),
 }))
 const navigate = vi.fn()
 vi.mock('react-router-dom', () => ({ useNavigate: () => navigate }))
 
 const SCANNED: ScannedOrder = {
-  client_name: 'Croft & Company QLD', invoice_no: '00009063', notes: 'Handwritten: MYERS',
+  client_name: 'Harbourline Cleaning Supplies', invoice_no: '00041207', notes: 'Handwritten: MYERS',
   lines: [
-    { name: 'no rinse floor', size_code: '5L', qty: 5 },   // matches p1 case-insensitively
+    { name: 'neutral floor wash', size_code: '5L', qty: 5 }, // matches p1 case-insensitively
     { name: 'Heavy  Duty', size_code: '5L', qty: 10 },      // matches p2 after collapsing spaces
-    { name: 'Toilet Bowl', size_code: '5L', qty: 5 },       // not in the catalogue
+    { name: 'Toilet Bowl Gel', size_code: '5L', qty: 5 },       // not in the catalogue
   ],
 }
 
@@ -86,16 +86,16 @@ test('sends the file and the allocate flag', async () => {
 test('review pre-fills the order and resolves products by normalised exact match', async () => {
   render(<UploadOrderPage />)
   await pickAndScan()
-  expect(await screen.findByLabelText('customer')).toHaveValue('Croft & Company QLD')
-  expect(screen.getByLabelText('invoice')).toHaveValue('00009063')
+  expect(await screen.findByLabelText('customer')).toHaveValue('Harbourline Cleaning Supplies')
+  expect(screen.getByLabelText('invoice')).toHaveValue('00041207')
   expect(screen.getByLabelText('notes')).toHaveValue('Handwritten: MYERS')
   // Collapsed, a line says what it is without being opened.
-  expect(screen.getByRole('group', { name: 'line 1' })).toHaveTextContent(/No Rinse Floor · 5L × 5 boxes/)
+  expect(screen.getByRole('group', { name: 'line 1' })).toHaveTextContent(/Neutral Floor Wash · 5L × 5 boxes/)
   await expandLine(1)
-  expect(productTrigger(1)).toHaveTextContent('No Rinse Floor') // "no rinse floor"
+  expect(productTrigger(1)).toHaveTextContent('Neutral Floor Wash') // matched from lower case
   expect(screen.getByLabelText('quantity 1')).toHaveValue(5)
   await expandLine(2)
-  expect(productTrigger(2)).toHaveTextContent('Heavy Duty')     // "Heavy  Duty"
+  expect(productTrigger(2)).toHaveTextContent('Heavy Duty Solvent')     // "Heavy  Duty"
   expect(chosenSize(2)).toHaveTextContent('5L')
 })
 
@@ -104,7 +104,7 @@ test('an unmatched name is left blank, flagged with the scanned text, and blocks
   await pickAndScan()
   await screen.findByRole('button', { name: 'product 3' })
   expect(productTrigger(3)).toHaveTextContent('Choose a product')
-  expect(screen.getByText(/Unknown product: "Toilet Bowl"/i)).toBeInTheDocument()
+  expect(screen.getByText(/Unknown product: "Toilet Bowl Gel"/i)).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: /create order/i }))
   expect(screen.getByRole('alert')).toHaveTextContent('Pick a product for every line before creating the order.')
   expect(create).not.toHaveBeenCalled()
@@ -114,11 +114,11 @@ test('resolving the last line allows submit, which creates the order and leaves 
   render(<UploadOrderPage />)
   await pickAndScan()
   await screen.findByRole('button', { name: 'product 3' })
-  await pickProduct(3, 'No Rinse Floor')
+  await pickProduct(3, 'Neutral Floor Wash')
   await userEvent.click(sizes(3).getByRole('button', { name: '1L' }))
   await userEvent.click(screen.getByRole('button', { name: /create order/i }))
   await waitFor(() => expect(create).toHaveBeenCalledWith({
-    customer: 'Croft & Company QLD', invoice: '00009063', notes: 'Handwritten: MYERS', allocate: true,
+    customer: 'Harbourline Cleaning Supplies', invoice: '00041207', notes: 'Handwritten: MYERS', allocate: true,
     lines: [
       { product_id: 'p1', size_code: '5L', qty: 5, empty: false },
       { product_id: 'p2', size_code: '5L', qty: 10, empty: false },
@@ -156,15 +156,15 @@ test('a scanned "<product> Empty" resolves to the base product with the flag set
   scan.mockResolvedValue({
     client_name: 'Executive Distributors', invoice_no: '00009064', notes: '',
     lines: [
-      { name: 'No Rinse Floor Empty', size_code: '750ml', qty: 2 },
-      { name: 'Heavy Duty', size_code: '5L', qty: 10 },
+      { name: 'Neutral Floor Wash Empty', size_code: '750ml', qty: 2 },
+      { name: 'Heavy Duty Solvent', size_code: '5L', qty: 10 },
     ],
   })
   render(<UploadOrderPage />)
   await pickAndScan()
   await screen.findByRole('group', { name: 'line 1' })
   await expandLine(1); await expandLine(2)
-  expect(productTrigger(1)).toHaveTextContent('No Rinse Floor') // base name resolved
+  expect(productTrigger(1)).toHaveTextContent('Neutral Floor Wash') // base name resolved
   expect(screen.getByLabelText('empty 1')).toBeChecked()
   expect(screen.getByLabelText('empty 2')).not.toBeChecked()
   await userEvent.click(screen.getByRole('button', { name: /create order/i }))
@@ -178,22 +178,22 @@ test('a scanned "<product> Empty" resolves to the base product with the flag set
 
 test('a fuzzy-matched name is pre-selected with no warning', async () => {
   scan.mockResolvedValue({
-    client_name: 'Coles', invoice_no: 'INV-9', notes: '',
+    client_name: 'Kingsmere Supply Partners', invoice_no: 'INV-9', notes: '',
     // the scanner's wording is longer than the catalogue's
-    lines: [{ name: 'No Rinse Floor Cleaner', size_code: '5L', qty: 3 }],
+    lines: [{ name: 'Neutral Floor Wash Cleaner', size_code: '5L', qty: 3 }],
   })
   render(<UploadOrderPage />)
   await pickAndScan()
   await screen.findByRole('group', { name: 'line 1' })
   await expandLine(1)
-  expect(productTrigger(1)).toHaveTextContent('No Rinse Floor')
+  expect(productTrigger(1)).toHaveTextContent('Neutral Floor Wash')
   expect(screen.queryByText(/Unknown product/i)).toBeNull()
   expect(screen.queryByRole('alert')).toBeNull()
 })
 
 test('an unresolved line leads with the scanned name and still blocks submit', async () => {
   scan.mockResolvedValue({
-    client_name: 'Coles', invoice_no: 'INV-9', notes: '',
+    client_name: 'Kingsmere Supply Partners', invoice_no: 'INV-9', notes: '',
     lines: [{ name: 'Mystery Goo', size_code: '5L', qty: 1 }],
   })
   render(<UploadOrderPage />)
@@ -207,14 +207,14 @@ test('an unresolved line leads with the scanned name and still blocks submit', a
 
 test('an empty-bottle name is stripped then fuzzy-matched', async () => {
   scan.mockResolvedValue({
-    client_name: 'Coles', invoice_no: 'INV-9', notes: '',
-    lines: [{ name: 'No Rinse Floor Cleaner Empty', size_code: '1L', qty: 12 }],
+    client_name: 'Kingsmere Supply Partners', invoice_no: 'INV-9', notes: '',
+    lines: [{ name: 'Neutral Floor Wash Cleaner Empty', size_code: '1L', qty: 12 }],
   })
   render(<UploadOrderPage />)
   await pickAndScan()
   await screen.findByRole('group', { name: 'line 1' })
   await expandLine(1)
-  expect(productTrigger(1)).toHaveTextContent('No Rinse Floor')
+  expect(productTrigger(1)).toHaveTextContent('Neutral Floor Wash')
   expect(screen.getByLabelText('empty 1')).toBeChecked()
   expect(screen.queryByText(/Unknown product/i)).toBeNull()
 })

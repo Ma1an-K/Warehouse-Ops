@@ -11,7 +11,7 @@ vi.mock('../lib/payweek', async (orig) => ({
 vi.mock('../lib/manufacturedGrid', async (orig) => await orig())
 vi.mock('../lib/madeWorkbook', () => ({ downloadMadeWorkbook: vi.fn() }))
 vi.mock('../lib/manufacturing', () => ({ useManufacturedOn: () => ({ data: [], isLoading: false }) }))
-vi.mock('../lib/products', () => ({ useProductsInCatalogueOrder: () => ({ data: [{ id: 'p1', name: 'All Purpose' }] }) }))
+vi.mock('../lib/products', () => ({ useProductsInCatalogueOrder: () => ({ data: [{ id: 'p1', name: 'Citrus Degreaser' }] }) }))
 
 // the Timesheets view's dependencies
 const download = vi.fn()
@@ -101,7 +101,7 @@ test("everyone's download sends the week, everybody's shifts and the manufacturi
     from: '2026-07-30', to: '2026-08-05',
     shifts: expect.arrayContaining([expect.objectContaining({ user_name: 'Matan' })]),
     records: [expect.objectContaining({ made_on: '2026-07-30' })],
-    products: [{ id: 'p1', name: 'All Purpose' }],
+    products: [{ id: 'p1', name: 'Citrus Degreaser' }],
     includeManufacturing: true,
   })))
   expect(download.mock.calls[0][0].onlyUserId).toBeUndefined()

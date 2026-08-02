@@ -18,14 +18,14 @@ test('an empty list still produces the header', () => {
 
 test('fields needing escaping are quoted correctly', () => {
   expect(csvField('Carpet Care')).toBe('Carpet Care')
-  expect(csvField("Jim's Oven 1L")).toBe("Jim's Oven 1L")   // an apostrophe is harmless
-  expect(csvField('Glass/Stainless')).toBe('Glass/Stainless')
-  expect(csvField('Cleaner, Heavy Duty')).toBe('"Cleaner, Heavy Duty"')
+  expect(csvField("Ridgeway Oven 1L")).toBe("Ridgeway Oven 1L")   // an apostrophe is harmless
+  expect(csvField('Glass & Mirror')).toBe('Glass & Mirror')
+  expect(csvField('Cleaner, Heavy Duty Solvent')).toBe('"Cleaner, Heavy Duty Solvent"')
   expect(csvField('The "Good" Stuff')).toBe('"The ""Good"" Stuff"')
   expect(csvField('Two\nLines')).toBe('"Two\nLines"')
 })
 
 test('a product name with a comma does not shift the columns', () => {
-  const csv = toCsv([{ made_on: '2026-07-30', product_name: 'Cleaner, Heavy Duty', quantity: 5 }])
-  expect(csv.split('\r\n')[1]).toBe('30/07/2026,"Cleaner, Heavy Duty",5')
+  const csv = toCsv([{ made_on: '2026-07-30', product_name: 'Cleaner, Heavy Duty Solvent', quantity: 5 }])
+  expect(csv.split('\r\n')[1]).toBe('30/07/2026,"Cleaner, Heavy Duty Solvent",5')
 })

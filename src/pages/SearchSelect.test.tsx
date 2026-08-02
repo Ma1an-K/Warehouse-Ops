@@ -4,9 +4,9 @@ import { useState } from 'react'
 import { SearchSelect } from './SearchSelect'
 
 const OPTIONS = [
-  { value: 'p1', label: 'All Purpose Cleaner' },
-  { value: 'p2', label: 'No Rinse Floor' },
-  { value: 'p3', label: 'Toilet Bowl Cleaner' },
+  { value: 'p1', label: 'Citrus Degreaser Cleaner' },
+  { value: 'p2', label: 'Neutral Floor Wash' },
+  { value: 'p3', label: 'Toilet Bowl Gel Cleaner' },
 ]
 
 function Harness() {
@@ -25,9 +25,9 @@ test('opens, filters by typing, and selects', async () => {
   await userEvent.type(screen.getByRole('searchbox', { name: /search product/i }), 'floor')
   expect(screen.getAllByRole('option')).toHaveLength(1)
 
-  await userEvent.click(screen.getByRole('option', { name: 'No Rinse Floor' }))
+  await userEvent.click(screen.getByRole('option', { name: 'Neutral Floor Wash' }))
   expect(screen.queryByRole('listbox')).toBeNull()
-  expect(screen.getByRole('button', { name: 'product' })).toHaveTextContent('No Rinse Floor')
+  expect(screen.getByRole('button', { name: 'product' })).toHaveTextContent('Neutral Floor Wash')
 })
 
 test('says so when nothing matches, and Escape closes without selecting', async () => {

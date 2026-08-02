@@ -21,10 +21,10 @@ const order = (id: string, customer: string, created_at: string, lines: ReturnTy
      status: 'in_progress' as const, allocate_on: true, weight_kg: 0, lines })
 
 let orders = [
-  order('o4', 'Metro', '2026-01-04', [line('p4', 'Wheelie Bin', '20L', 2, 0)]),
-  order('o1', 'Coles', '2026-01-01', [line('p1', 'No Rinse Floor', '5L', 20, 2), line('p2', 'Heavy Duty', '5L', 9, 0)]),
-  order('o2', 'Woolies', '2026-01-02', [line('p3', 'MPBK', '750ml', 4, 0)]),
-  order('o3', 'Bunnings', '2026-01-03', [line('p1', 'No Rinse Floor', '5L', 6, 0)]),
+  order('o4', 'Metro', '2026-01-04', [line('p4', 'Bin & Chute Wash', '20L', 2, 0)]),
+  order('o1', 'Coles', '2026-01-01', [line('p1', 'Neutral Floor Wash', '5L', 20, 2), line('p2', 'Heavy Duty Solvent', '5L', 9, 0)]),
+  order('o2', 'Woolies', '2026-01-02', [line('p3', 'Multi-Purpose Base', '750ml', 4, 0)]),
+  order('o3', 'Bunnings', '2026-01-03', [line('p1', 'Neutral Floor Wash', '5L', 6, 0)]),
 ]
 vi.mock('../lib/orders', async (orig) => ({
   ...(await orig<typeof import('../lib/orders')>()),
@@ -60,7 +60,7 @@ test('products to manufacture are counted and listed, with a way through', () =>
   // 4 product+size combinations are short across the orders
   const section = within(screen.getByRole('region', { name: /products to manufacture/i }))
   expect(section.getByRole('link', { name: /open manufacturing list/i })).toHaveAttribute('href', '/to-manufacture')
-  expect(section.getByText('Heavy Duty')).toBeInTheDocument()
+  expect(section.getByText('Heavy Duty Solvent')).toBeInTheDocument()
   expect(section.getAllByText(/make \d+/).length).toBe(4)
 })
 

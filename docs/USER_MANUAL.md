@@ -237,7 +237,7 @@ as you go:
 
 Customers sometimes order **bare bottles** rather than filled product. The
 scanner writes these as the product name followed by **" Empty"** — for example
-`No Rinse Floor Empty`.
+`Neutral Floor Wash Empty`.
 
 Empty lines behave differently on purpose:
 
@@ -512,7 +512,7 @@ State these plainly rather than improvising.
 - **No part-filling of orders when manufacturing** (§10).
 - **No customer or pricing records.** Customer names are free text off the
   invoice; there is no customer list.
-- **No product "Client" grouping** (PFD / TAG / Jim's). Discussed, not built.
+- **No product "Client" grouping** (PFD / TAG / Ridgeway ). Discussed, not built.
 - **No stock history before 31 July 2026.** The movement log starts then.
 - **No Enzyme Wizard manufacturing history before mid-October 2025**, and
   **none at all for February–April 2026** — those weekly sheets do not exist.

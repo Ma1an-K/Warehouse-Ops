@@ -15,14 +15,14 @@ const stock = (product_id: string, size_code: string, quantity: number): StockRo
 
 test('aggregates the shortfall for one product+size across several orders', () => {
   const rows = toManufactureRows([
-    order('o1', 'Coles', '2026-01-01', [line('p1', 'No Rinse Floor', '5L', 8, 0)]),
-    order('o2', 'Woolies', '2026-01-02', [line('p1', 'No Rinse Floor', '5L', 9, 0)]),
-    order('o3', 'Metro', '2026-01-03', [line('p1', 'No Rinse Floor', '5L', 10, 3)]),
+    order('o1', 'Coles', '2026-01-01', [line('p1', 'Neutral Floor Wash', '5L', 8, 0)]),
+    order('o2', 'Woolies', '2026-01-02', [line('p1', 'Neutral Floor Wash', '5L', 9, 0)]),
+    order('o3', 'Metro', '2026-01-03', [line('p1', 'Neutral Floor Wash', '5L', 10, 3)]),
   ], [stock('p1', '5L', 6)])
 
   expect(rows).toHaveLength(1)
   expect(rows[0]).toMatchObject({
-    product_id: 'p1', product_name: 'No Rinse Floor', size_code: '5L',
+    product_id: 'p1', product_name: 'Neutral Floor Wash', size_code: '5L',
     outstanding: 24, in_stock: 6, make: 18,
   })
 })
@@ -58,8 +58,8 @@ test('fully allocated and empty-bottle lines are excluded', () => {
   const rows = toManufactureRows([
     order('o1', 'Coles', '2026-01-01', [
       line('p1', 'Floor', '5L', 4, 4),                  // nothing outstanding
-      line('p2', 'Toilet Bowl', '750ml', 15, 15, true), // empty bottles
-      line('p3', 'Heavy Duty', '5L', 6, 1),             // the only real shortfall
+      line('p2', 'Toilet Bowl Gel', '750ml', 15, 15, true), // empty bottles
+      line('p3', 'Heavy Duty Solvent', '5L', 6, 1),             // the only real shortfall
     ]),
   ], [])
   expect(rows.map((r) => r.product_id)).toEqual(['p3'])

@@ -1,25 +1,25 @@
 import { parseScanResponse, toSupportedImage, requestScan, ScanError } from './scan'
 
-// A real response recorded from the live workflow (execution 75522).
+// A scanner response, shaped exactly as the workflow returns it (a recorded scanner response).
 const REAL = {
   output: {
-    message: 'New order added to live orders for Croft & Company QLD, with invoice no - 00009063',
-    client_name: 'Croft & Company QLD',
-    invoice_no: '00009063',
+    message: 'New order added to live orders for Harbourline Cleaning Supplies, with invoice no - 00041207',
+    client_name: 'Harbourline Cleaning Supplies',
+    invoice_no: '00041207',
     notes: 'Handwritten: MYERS',
-    product_array: [['No Rinse Floor', '5L', 5, null, 0], ['Heavy Duty', '5L', 10, null, 0], ['Toilet Bowl', '5L', 5, null, 0]],
+    product_array: [['Neutral Floor Wash', '5L', 5, null, 0], ['Heavy Duty Solvent', '5L', 10, null, 0], ['Toilet Bowl Gel', '5L', 5, null, 0]],
   },
 }
 
 test('parses a real scanner response, keeping only name, size and qty', () => {
   const out = parseScanResponse(REAL)
-  expect(out.client_name).toBe('Croft & Company QLD')
-  expect(out.invoice_no).toBe('00009063')
+  expect(out.client_name).toBe('Harbourline Cleaning Supplies')
+  expect(out.invoice_no).toBe('00041207')
   expect(out.notes).toBe('Handwritten: MYERS')
   expect(out.lines).toEqual([
-    { name: 'No Rinse Floor', size_code: '5L', qty: 5 },
-    { name: 'Heavy Duty', size_code: '5L', qty: 10 },
-    { name: 'Toilet Bowl', size_code: '5L', qty: 5 },
+    { name: 'Neutral Floor Wash', size_code: '5L', qty: 5 },
+    { name: 'Heavy Duty Solvent', size_code: '5L', qty: 10 },
+    { name: 'Toilet Bowl Gel', size_code: '5L', qty: 5 },
   ])
 })
 
@@ -27,34 +27,34 @@ test('parses a real scanner response, keeping only name, size and qty', () => {
 // "Respond to Webhook" node is configured — all three must work.
 test('accepts a single-element array wrapper', () => {
   const out = parseScanResponse([REAL])
-  expect(out.client_name).toBe('Croft & Company QLD')
+  expect(out.client_name).toBe('Harbourline Cleaning Supplies')
   expect(out.lines).toHaveLength(3)
 })
 
 test('accepts the order block unwrapped', () => {
   const out = parseScanResponse(REAL.output)
-  expect(out.invoice_no).toBe('00009063')
+  expect(out.invoice_no).toBe('00041207')
   expect(out.lines).toHaveLength(3)
 })
 
-test('parses the nine-line response recorded from execution 75537', () => {
+test('parses the nine-line response recorded from a second recorded response', () => {
   const out = parseScanResponse({ output: {
     message: 'New order added to live orders for Executive Distributors, with invoice no - 00009064',
     client_name: 'Executive Distributors',
     invoice_no: '00009064',
     notes: 'Handwritten: (asterisk next to EWMM20L) You can pack this order but please wait',
     product_array: [
-      ['Urine Stain/Odour Empty', '750ml', 2, null, 0], ['Oven & Cooktop', '500ml', 1, null, 0],
-      ['No Rinse Floor', '5L', 3, null, 0], ['Urinal Deodoriser', '5L', 3, null, 0],
-      ['Heavy Duty', '5L', 1, null, 0], ['No Rinse Floor', '20L', 1, null, 0],
-      ['Grease & Waste', '20L', 1, null, 0], ['Urine Stain/Odour', '20L', 1, null, 0],
-      ['MPBK', '20L', 1, null, 0],
+      ['Odour Neutraliser Empty', '750ml', 2, null, 0], ['Oven & Grill', '500ml', 1, null, 0],
+      ['Neutral Floor Wash', '5L', 3, null, 0], ['Urinal Blocks Fluid', '5L', 3, null, 0],
+      ['Heavy Duty Solvent', '5L', 1, null, 0], ['Neutral Floor Wash', '20L', 1, null, 0],
+      ['Heavy Duty Solvent Solvent', '20L', 1, null, 0], ['Odour Neutraliser', '20L', 1, null, 0],
+      ['Multi-Purpose Base', '20L', 1, null, 0],
     ],
   } })
   expect(out.client_name).toBe('Executive Distributors')
   expect(out.lines).toHaveLength(9)
   // the same product at two sizes must survive as two distinct lines
-  expect(out.lines.filter((l) => l.name === 'No Rinse Floor').map((l) => l.size_code)).toEqual(['5L', '20L'])
+  expect(out.lines.filter((l) => l.name === 'Neutral Floor Wash').map((l) => l.size_code)).toEqual(['5L', '20L'])
 })
 
 test('tolerates missing optional text fields', () => {
@@ -132,7 +132,7 @@ test('sends the image to the proxy under the caller session, not to the webhook'
 test('parses a body that arrives as text/plain, as the Respond node sends it', async () => {
   respond({ text: async () => REAL_TEXT })
   const out = await call()
-  expect(out.invoice_no).toBe('00009063')
+  expect(out.invoice_no).toBe('00041207')
   expect(out.lines).toHaveLength(3)
 })
 

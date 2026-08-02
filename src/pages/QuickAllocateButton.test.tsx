@@ -9,7 +9,7 @@ vi.mock('../lib/orders', async (orig) => ({
 }))
 
 const props = {
-  orderId: 'o1', productId: 'p1', productName: 'No Rinse Floor', sizeCode: '5L',
+  orderId: 'o1', productId: 'p1', productName: 'Neutral Floor Wash', sizeCode: '5L',
   customerName: 'Coles', invoiceNumber: 'INV-1',
 }
 
@@ -21,7 +21,7 @@ beforeEach(() => { allocate.mockReset(); allocate.mockResolvedValue({ ok: true, 
 test('confirms first, then sends only the line identity — the database decides the amount', async () => {
   render(<QuickAllocateButton {...props} inStock={10} shortfall={4} />)
   await openDialog()
-  expect(screen.getByRole('dialog')).toHaveTextContent(/4 × No Rinse Floor 5L.*to Coles \(INV-1\)/)
+  expect(screen.getByRole('dialog')).toHaveTextContent(/4 × Neutral Floor Wash 5L.*to Coles \(INV-1\)/)
   expect(allocate).not.toHaveBeenCalled()   // nothing moves until it is confirmed
   await confirm()
   await waitFor(() => expect(allocate).toHaveBeenCalledWith({
@@ -33,7 +33,7 @@ test('a shelf that cannot cover the line says what will still be short', async (
   render(<QuickAllocateButton {...props} inStock={3} shortfall={10} />)
   await openDialog()
   const dialog = screen.getByRole('dialog')
-  expect(dialog).toHaveTextContent(/3 × No Rinse Floor 5L/)
+  expect(dialog).toHaveTextContent(/3 × Neutral Floor Wash 5L/)
   expect(dialog).toHaveTextContent('The line still needs 7 after this.')
 })
 

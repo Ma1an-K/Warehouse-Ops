@@ -12,9 +12,9 @@ vi.mock('../lib/madeWorkbook', () => ({ downloadMadeWorkbook: (...a: unknown[]) 
 
 vi.mock('../lib/products', () => ({
   useProductsInCatalogueOrder: () => ({ data: [
-    { id: 'p1', name: 'All Purpose' },
-    { id: 'p2', name: 'Grease & Waste' },
-    { id: 'p3', name: 'No Rinse Floor' },
+    { id: 'p1', name: 'Citrus Degreaser' },
+    { id: 'p2', name: 'Heavy Duty Solvent Solvent' },
+    { id: 'p3', name: 'Neutral Floor Wash' },
   ] }),
 }))
 
@@ -41,9 +41,9 @@ const cells = (productName: string) => {
 test('renders every product with quantities in the right cells and blanks elsewhere', () => {
   render(<MadePage />)
   // columns are 500ml, 750ml, 1L, 5L, 10L, 20L
-  expect(cells('No Rinse Floor')).toEqual(['', '', '', '8', '', '1'])
-  expect(cells('Grease & Waste')).toEqual(['', '', '', '', '6', ''])   // two runs summed
-  expect(cells('All Purpose')).toEqual(['', '', '', '', '', ''])       // nothing made
+  expect(cells('Neutral Floor Wash')).toEqual(['', '', '', '8', '', '1'])
+  expect(cells('Heavy Duty Solvent Solvent')).toEqual(['', '', '', '', '6', ''])   // two runs summed
+  expect(cells('Citrus Degreaser')).toEqual(['', '', '', '', '', ''])       // nothing made
 })
 
 test('shows the day total', () => {
@@ -59,7 +59,7 @@ test('the forward arrow is disabled on today, and stepping back re-queries', asy
   expect(screen.getByRole('button', { name: /next day/i })).toBeEnabled()
   // the previous day has no records, but every product row is still there
   expect(screen.getByLabelText('day total')).toHaveTextContent('0 boxes')
-  expect(cells('No Rinse Floor')).toEqual(['', '', '', '', '', ''])
+  expect(cells('Neutral Floor Wash')).toEqual(['', '', '', '', '', ''])
 })
 
 test('download passes the displayed day and its grid', async () => {

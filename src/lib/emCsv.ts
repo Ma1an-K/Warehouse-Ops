@@ -8,7 +8,7 @@ const auDate = (date: string) => {
 
 /**
  * Quotes a CSV field when it contains a comma, quote or newline, doubling any
- * internal quotes. Product names like `Jim's Oven 1L` and `Glass/Stainless` are
+ * internal quotes. Product names like `Ridgeway Oven 1L` and `Glass & Mirror` are
  * exactly what breaks hand-rolled CSV, and a malformed export lands on an
  * accountant's desk rather than in a test.
  */
@@ -26,7 +26,7 @@ export function toCsv(rows: EmCsvRow[]): string {
 }
 
 export function downloadEmCsv(rows: EmCsvRow[], from: string, to: string): void {
-  // A BOM so Excel opens UTF-8 names (Jim's, ° etc) correctly rather than as mojibake.
+  // A BOM so Excel opens UTF-8 names (Ridgeway , ° etc) correctly rather than as mojibake.
   const blob = new Blob(['﻿' + toCsv(rows)], { type: 'text/csv;charset=utf-8' })
   const url = URL.createObjectURL(blob)
   try {

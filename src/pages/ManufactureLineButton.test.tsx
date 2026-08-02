@@ -6,7 +6,7 @@ const record = vi.fn()
 vi.mock('../lib/manufacturing', () => ({ useRecordManufacture: () => ({ mutateAsync: record, isPending: false }) }))
 
 const props = {
-  productId: 'p1', productName: 'No Rinse Floor', sizeCode: '5L',
+  productId: 'p1', productName: 'Neutral Floor Wash', sizeCode: '5L',
   shortfall: 6, inStock: 0,
   orderId: 'o1', customerName: 'Coles', invoiceNumber: 'INV-1042',
 }
@@ -22,7 +22,7 @@ test('the confirm names the amount, product, size and customer', async () => {
   render(<ManufactureLineButton {...props} />)
   await userEvent.click(screen.getByRole('button', { name: /manufacture 6/i }))
   const dialog = screen.getByRole('dialog')
-  expect(dialog).toHaveTextContent(/6 × No Rinse Floor 5L/)
+  expect(dialog).toHaveTextContent(/6 × Neutral Floor Wash 5L/)
   expect(dialog).toHaveTextContent(/Coles \(INV-1042\)/)
 })
 
