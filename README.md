@@ -1,61 +1,80 @@
-# Enzyme Wizard — live demo
+# Enzyme Wizard
 
-A warehouse operations app for a chemicals manufacturer: orders, live stock,
-manufacturing and timesheets, built for people standing on a warehouse floor
-holding a phone in one hand.
+A progressive web app for running a chemical manufacturer's warehouse floor:
+orders, live stock, what needs making, and timesheets.
 
-**[Try it →](#)** · PIN **1234**
+**Live demo:** [coming soon](#) — sign in with PIN `1234`
 
-This is a working demo of a system in daily production use. The data is
-invented; nothing here comes from the real business.
+---
 
-## The demo runs without a backend
+## What it does
 
-The production app talks to Supabase — Postgres, row-level security, and the
-business rules written as `SECURITY DEFINER` functions so no client can bend
-them. Those migrations are in `supabase/migrations` and are worth reading; they
-are where the real design lives.
+The warehouse ran on a group chat, a whiteboard and a pile of spreadsheets.
+Nobody could say what was actually on the shelf, and orders got wrapped before
+anyone noticed a line was short.
 
-The demo replaces that one file (`src/lib/supabase.ts`) with an in-memory
-database built fresh on every page load. That gives three things at once:
+- **Orders** — photograph an invoice and an AI reads it into a draft you check
+  before anything is created, or type it in. Each line tracks as
+  `allocated/needed` through picking, wrapping and dispatch.
+- **Live stock** — finished boxes on the shelf, corrected in place with a
+  reason recorded against whoever changed it.
+- **To manufacture** — what's short across every open order, minus what's
+  already in stock. Calculated rather than stored, so it can't drift.
+- **Timesheets** — everyone logs their own hours; admins export the pay week
+  for payroll.
+- **Reports** — a product × size grid of everything made, by day, week or month.
+- **Installable** — runs as a PWA on the phones people already carry.
 
-- **Every visitor gets their own world.** Nobody can affect anybody else.
-- **A refresh puts it back.** Break whatever you like.
-- **Nothing to host and nothing to leak.** No keys, no server, no database.
+## Stack
 
-The business rules in `src/demo/rpc.ts` are hand-ported from the SQL, error
-codes and validation order included, so the demo behaves as the real app does.
-The point of a demo is undermined if it quietly cheats.
+React 19 · TypeScript · Vite · Tailwind CSS · Supabase (Postgres, Auth, RLS,
+Realtime, Edge Functions) · deployed on Vercel.
 
-## Two rules worth knowing before you press things
+## This repo is the demo
 
-**Wrapping an order that is still short records the shortfall as
-manufactured.** If a pallet went out complete, those boxes existed and somebody
-forgot to record making them. Inferring the production is more honest than
-letting the books show goods that never were.
+The production instance holds a real business's customers and stock, so this is
+a clone with invented data. It runs the whole app against an in-memory database
+built fresh on every page load — no server, no keys, nothing to leak. Every
+visitor gets their own copy and a refresh puts it back, so break whatever you
+like.
 
-**Manufacturing fills whole orders or none.** Make 10 boxes when the oldest
-order needs 12, and that order gets nothing — the batch moves to one it can
-finish. A part-filled pallet cannot ship, so half-filling two orders strands
-both.
-
-Both look like bugs for about ten seconds, which is why they are the first
-thing the manual explains.
+The business rules in `src/demo/rpc.ts` are ported from the SQL by hand, error
+codes and all. A demo that quietly cheats isn't much of a demo.
 
 ## Worth a look
 
-| | |
-|---|---|
-| `supabase/migrations` | The real schema: RLS, security-definer RPCs, advisory locks against two phones racing, and a migration that refuses to apply unless it actually closed the hole it was written for |
-| `src/demo/rpc.ts` | The same rules in TypeScript |
-| `docs/USER_MANUAL.md` | Written for an AI support assistant rather than a person — every rule carries its reason |
+**Two rules that look like bugs for about ten seconds.** Wrapping an order
+that's still short records the shortfall as manufactured — if a pallet went out
+complete then those boxes existed, and somebody forgot to write it down.
+Manufacturing fills whole orders or none: make 10 when the oldest order needs
+12 and it gets nothing, because a part-filled pallet can't ship, so
+half-filling two orders strands both.
 
-## Running it
+**Row Level Security** (`supabase/migrations/`) — access control lives in the
+database. Every write goes through a `SECURITY DEFINER` function so no client
+can bend a rule, advisory locks stop two phones on the floor racing each other
+into negative stock, and one migration refuses to apply unless it can prove it
+closed the hole it was written for.
+
+**Scanning** (`src/lib/scan.ts`) — the photo goes to an external AI workflow
+behind an authenticated proxy, and every field of the reply is checked before
+it reaches the screen. iPhone HEIC is caught and converted in the browser,
+because the vision model rejects it and "try again" is useless advice.
+
+**The demo backend** (`src/demo/`) — a stand-in for the Supabase client: six
+tables, nineteen RPCs, realtime as a no-op. About 400 lines instead of a hosted
+database.
+
+## Running locally
 
 ```bash
 npm install
 npm run dev
+npm test          # 265 tests
 ```
 
-`npm test` runs the suite. `src/demo/demo.test.ts` checks the demo backend
-enforces the same rules as production.
+Nothing to configure — there's no backend to point at.
+
+## Licence
+
+Published for portfolio purposes. See [LICENSE](LICENSE).

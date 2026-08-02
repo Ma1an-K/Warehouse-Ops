@@ -21,14 +21,54 @@ let seq = 0
 const nid = (p: string) => `${p}-x${(++seq).toString(36)}`
 
 const ok = (extra: Record<string, unknown> = {}): Rpc => ({ ok: true, ...extra })
-const fail = (code: string, extra: Record<string, unknown> = {}): Rpc => ({ ok: false, error_code: code, ...extra })
+const fail = (code: string, extra: Record<string, unknown> = {}): Rpc =>
+  ({ ok: false, error_code: code, ...extra })
 
 export type Ctx = { db: DemoDb; actorId: string }
+
+// Argument shapes, named rather than inlined into each signature — these
+// mirror the SQL functions' parameters, prefix and all, because the app calls
+// them by name.
+type NewLine = { product_id: string; size_code: string; qty: number; empty?: boolean }
+type EditLine = {
+  product_id: string
+  size_code: string
+  qty_needed: number
+  qty_allocated: number
+  is_empty?: boolean
+}
+type CreateOrderArgs = {
+  p_customer: string
+  p_invoice: string | null
+  p_allocate: boolean
+  p_lines: NewLine[]
+  p_notes: string | null
+}
+type EditOrderArgs = {
+  p_order: string
+  p_customer: string
+  p_invoice: string | null
+  p_lines: EditLine[]
+  p_notes: string | null
+}
+type ManufactureArgs = { p_product: string; p_size: string; p_qty: number; p_order_ids: string[] }
+type StockArgs = { p_product: string; p_size: string; p_new_qty: number; p_expected_qty: number }
+type ProductArgs = {
+  p_id: string
+  p_name: string
+  p_colour_hex: string
+  p_add_sizes: string[]
+  p_remove_sizes: string[]
+}
 
 const key = (pid: string, size: string) => `${pid}|${size}`
 const onHand = (db: DemoDb, pid: string, size: string) => db.stock.get(key(pid, size)) ?? 0
 
-function move(db: DemoDb, pid: string, size: string, delta: number, reason: MovementReason, orderId: string | null, actor: string) {
+/** Moves boxes on or off the shelf and writes the audit row that explains why. */
+function move(
+  db: DemoDb, pid: string, size: string,
+  delta: number, reason: MovementReason, orderId: string | null, actor: string,
+) {
   db.stock.set(key(pid, size), Math.max(0, onHand(db, pid, size) + delta))
   db.movements.push({
     id: nid('mv'), product_id: pid, size_code: size, delta, reason,
@@ -47,7 +87,7 @@ const sellable = (db: DemoDb, pid: string, size: string) =>
 
 // --------------------------------------------------------------------- orders
 
-function createOrder(ctx: Ctx, a: { p_customer: string; p_invoice: string | null; p_allocate: boolean; p_lines: { product_id: string; size_code: string; qty: number; empty?: boolean }[]; p_notes: string | null }): Rpc {
+function createOrder(ctx: Ctx, a: CreateOrderArgs): Rpc {
   const { db } = ctx
   const customer = (a.p_customer ?? '').trim()
   if (!customer) return fail('NAME_REQUIRED')
@@ -89,7 +129,7 @@ function createOrder(ctx: Ctx, a: { p_customer: string; p_invoice: string | null
   return ok({ order_id: orderId })
 }
 
-function editOrder(ctx: Ctx, a: { p_order: string; p_customer: string; p_invoice: string | null; p_lines: { product_id: string; size_code: string; qty_needed: number; qty_allocated: number; is_empty?: boolean }[]; p_notes: string | null }): Rpc {
+function editOrder(ctx: Ctx, a: EditOrderArgs): Rpc {
   const { db } = ctx
   const order = db.orders.find((o) => o.id === a.p_order)
   if (!order) return fail('NOT_FOUND')
@@ -113,13 +153,16 @@ function editOrder(ctx: Ctx, a: { p_order: string; p_customer: string; p_invoice
   // 1. lines dropped from the payload give their boxes back, then go
   for (const l of mine) {
     if (seen.has(`${l.product_id}|${l.size_code}`)) continue
-    if (!l.is_empty && l.qty_allocated > 0) move(db, l.product_id, l.size_code, l.qty_allocated, 'correction', order.id, ctx.actorId)
+    if (!l.is_empty && l.qty_allocated > 0) {
+      move(db, l.product_id, l.size_code, l.qty_allocated, 'correction', order.id, ctx.actorId)
+    }
     db.lines.splice(db.lines.indexOf(l), 1)
   }
 
   // 2. decreases return boxes before anybody takes any
   for (const want of a.p_lines) {
-    const cur = db.lines.find((l) => l.order_id === order.id && l.product_id === want.product_id && l.size_code === want.size_code)
+    const cur = db.lines.find((l) => l.order_id === order.id
+      && l.product_id === want.product_id && l.size_code === want.size_code)
     if (cur && want.qty_allocated < cur.qty_allocated) {
       const give = cur.qty_allocated - want.qty_allocated
       if (!cur.is_empty) move(db, cur.product_id, cur.size_code, give, 'correction', order.id, ctx.actorId)
@@ -128,9 +171,12 @@ function editOrder(ctx: Ctx, a: { p_order: string; p_customer: string; p_invoice
   }
 
   // 3. inserts, quantity changes, and increases
+  // Reported back so the form can say what it could not cover, rather than
+  // silently allocating less than the person asked for.
   const shortfalls: { product_name: string; size: string; requested: number; allocated: number }[] = []
   for (const want of a.p_lines) {
-    let cur = db.lines.find((l) => l.order_id === order.id && l.product_id === want.product_id && l.size_code === want.size_code)
+    let cur = db.lines.find((l) => l.order_id === order.id
+      && l.product_id === want.product_id && l.size_code === want.size_code)
     if (!cur) {
       cur = {
         id: nid('lin'), order_id: order.id, product_id: want.product_id, size_code: want.size_code,
@@ -271,7 +317,8 @@ function allocateFromStock(ctx: Ctx, a: { p_order: string; p_product: string; p_
   const order = db.orders.find((o) => o.id === a.p_order)
   if (!order) return fail('NOT_FOUND')
   if (order.status !== 'in_progress') return fail('BAD_STATE')
-  const line = db.lines.find((l) => l.order_id === order.id && l.product_id === a.p_product && l.size_code === a.p_size)
+  const line = db.lines.find((l) => l.order_id === order.id
+    && l.product_id === a.p_product && l.size_code === a.p_size)
   if (!line) return fail('NO_LINE')
   if (line.qty_allocated >= line.qty_needed) return fail('ALREADY_FULL')
   const have = onHand(db, a.p_product, a.p_size)
@@ -284,7 +331,7 @@ function allocateFromStock(ctx: Ctx, a: { p_order: string; p_product: string; p_
 
 // -------------------------------------------------------------- manufacturing
 
-function recordManufacture(ctx: Ctx, a: { p_product: string; p_size: string; p_qty: number; p_order_ids: string[] }): Rpc {
+function recordManufacture(ctx: Ctx, a: ManufactureArgs): Rpc {
   const { db } = ctx
   if (!a.p_qty || a.p_qty <= 0) return fail('BAD_QTY')
   if (!sellable(db, a.p_product, a.p_size)) return fail('BAD_PRODUCT')
@@ -303,7 +350,8 @@ function recordManufacture(ctx: Ctx, a: { p_product: string; p_size: string; p_q
       invoice_number: order?.invoice_number ?? null, reason,
     })
     if (!order || order.status !== 'in_progress') return stale('not_in_progress')
-    const line = db.lines.find((l) => l.order_id === oid && l.product_id === a.p_product && l.size_code === a.p_size)
+    const line = db.lines.find((l) => l.order_id === oid
+      && l.product_id === a.p_product && l.size_code === a.p_size)
     if (!line) return stale('no_line')
     if (line.qty_allocated >= line.qty_needed) return stale('already_full')
     const need = line.qty_needed - line.qty_allocated
@@ -349,7 +397,7 @@ function recordEmManufacture(ctx: Ctx, a: { p_product: string; p_qty: number }):
 
 // ---------------------------------------------------------------------- stock
 
-function setStockQuantity(ctx: Ctx, a: { p_product: string; p_size: string; p_new_qty: number; p_expected_qty: number }): Rpc {
+function setStockQuantity(ctx: Ctx, a: StockArgs): Rpc {
   const { db } = ctx
   if (a.p_new_qty < 0) return fail('NEGATIVE')
   if (!sellable(db, a.p_product, a.p_size)) return fail('BAD_TARGET')
@@ -424,7 +472,10 @@ function adminSetTimesheetVisibility(ctx: Ctx, a: { p_user: string; p_show: bool
 
 const HEX = /^#[0-9a-fA-F]{6}$/
 
-function adminCreateProduct(ctx: Ctx, a: { p_name: string; p_company: 'EW' | 'EM'; p_colour_hex: string; p_sizes: string[] }): Rpc {
+function adminCreateProduct(
+  ctx: Ctx,
+  a: { p_name: string; p_company: 'EW' | 'EM'; p_colour_hex: string; p_sizes: string[] },
+): Rpc {
   const { db } = ctx
   if (!isAdmin(ctx)) return fail('FORBIDDEN')
   const name = (a.p_name ?? '').trim()
@@ -441,7 +492,7 @@ function adminCreateProduct(ctx: Ctx, a: { p_name: string; p_company: 'EW' | 'EM
   return ok({ product_id: id })
 }
 
-function adminUpdateProduct(ctx: Ctx, a: { p_id: string; p_name: string; p_colour_hex: string; p_add_sizes: string[]; p_remove_sizes: string[] }): Rpc {
+function adminUpdateProduct(ctx: Ctx, a: ProductArgs): Rpc {
   const { db } = ctx
   if (!isAdmin(ctx)) return fail('FORBIDDEN')
   const p = db.products.find((x) => x.id === a.p_id)
@@ -454,7 +505,8 @@ function adminUpdateProduct(ctx: Ctx, a: { p_id: string; p_name: string; p_colou
   for (const size of a.p_remove_sizes ?? []) {
     // A size cannot leave while stock or an open order still refers to it.
     if (onHand(db, p.id, size) > 0) return fail('SIZE_IN_USE')
-    const open = db.lines.some((l) => l.product_id === p.id && l.size_code === size
+    const open = db.lines.some((l) => l.product_id === p.id
+      && l.size_code === size
       && db.orders.some((o) => o.id === l.order_id && o.status !== 'completed'))
     if (open) return fail('SIZE_IN_USE')
   }
