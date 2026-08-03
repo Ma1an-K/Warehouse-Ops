@@ -83,7 +83,8 @@ npm run dev
 npm test          # 265 tests
 ```
 
-Nothing to configure — there's no backend to point at.
+No environment variables, no `.env`, nothing to connect to. The demo's database
+is built in the browser on every page load.
 
 ## Licence
 
