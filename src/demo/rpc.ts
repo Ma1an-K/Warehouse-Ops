@@ -14,7 +14,7 @@
  *   2. MANUFACTURING fills whole orders or none. A part-filled pallet cannot
  *      ship, so half-filling two orders strands both.
  */
-import type { DemoDb, MovementReason, Rpc } from './types'
+import type { DemoDb, MovementReason, Role, Rpc } from './types'
 import { melbourneToday } from './seed'
 
 let seq = 0
@@ -460,6 +460,30 @@ function adminSetRole(ctx: Ctx, a: { p_user: string; p_role: 'employee' | 'admin
   return ok()
 }
 
+/**
+ * Creating a person needs an auth account as well as a row, so production does
+ * it in an Edge Function rather than an RPC. The demo has neither, so it is a
+ * plain insert here — but it keeps the same checks, because the Users screen
+ * relies on them to tell somebody why it refused.
+ */
+function adminCreateUser(ctx: Ctx, a: { name: string; pin: string; role: Role }): Rpc {
+  const { db } = ctx
+  if (!isAdmin(ctx)) return fail('FORBIDDEN')
+  // Only an owner can mint another owner — the same rule as changing a role.
+  if (a.role === 'owner' && !isOwner(ctx)) return fail('FORBIDDEN')
+  const name = (a.name ?? '').trim()
+  if (!name) return fail('NAME_REQUIRED')
+  if (db.users.some((u) => u.active && u.name.toLowerCase() === name.toLowerCase())) return fail('NAME_TAKEN')
+  if (!/^\d{4}$/.test(a.pin ?? '')) return fail('BAD_PIN')
+  if (db.users.some((u) => u.active && u.pin === a.pin)) return fail('PIN_TAKEN')
+
+  db.users.push({
+    id: nid('usr'), name, role: a.role, active: true, pin: a.pin,
+    show_in_timesheets: true, created_at: new Date().toISOString(),
+  })
+  return ok()
+}
+
 function adminSetTimesheetVisibility(ctx: Ctx, a: { p_user: string; p_show: boolean }): Rpc {
   if (!isAdmin(ctx)) return fail('FORBIDDEN')
   const target = ctx.db.users.find((u) => u.id === a.p_user)
@@ -555,6 +579,7 @@ export function callRpc(ctx: Ctx, name: string, args: Record<string, unknown>): 
     case 'record_em_manufacture': return recordEmManufacture(ctx, a)
     case 'change_my_pin': return changeMyPin(ctx, a)
     case 'admin_list_users': return adminListUsers(ctx)
+    case 'admin_create_user': return adminCreateUser(ctx, a)
     case 'admin_set_pin': return adminSetPin(ctx, a)
     case 'admin_set_role': return adminSetRole(ctx, a)
     case 'admin_set_timesheet_visibility': return adminSetTimesheetVisibility(ctx, a)

@@ -9,7 +9,12 @@ import { NewOrderForm } from './NewOrderForm'
 import { CameraIcon, UploadIcon } from '../app/icons'
 
 const SCAN_MESSAGES: Record<string, string> = {
-  NOT_CONFIGURED: "Scanning isn't configured on this device. Ask an admin to set the scanner address.",
+  // In production this means the scanner address was never set. In the demo it
+  // is the expected answer: reading an invoice needs the real AI workflow, and
+  // there is no server here to reach it through.
+  NOT_CONFIGURED: 'Scanning is the one thing this demo cannot do — it needs the '
+    + 'AI workflow that reads the invoice photo, and the demo has no server. '
+    + 'Everything else works; use Manual order to add one by hand.',
   NETWORK: "Couldn't reach the scanner. Check the connection and try again — your photo is still here.",
   HTTP: "The scanner couldn't process that image. Try again, or enter the order manually.",
   BAD_RESPONSE: 'The scanner returned something unexpected. Try again, or enter the order manually.',

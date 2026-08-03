@@ -32,25 +32,14 @@ export function useManagedUsers(enabled: boolean) {
 
 /**
  * Creating a person needs a Supabase auth user, which needs the service role —
- * so this goes through an Edge Function rather than an RPC. See
- * supabase/functions/admin-create-user.
+ * so in production this goes through an Edge Function rather than an RPC — see
+ * supabase/functions/admin-create-user. The demo has no auth service and no
+ * Edge Functions, so it answers the same call from its own backend.
  */
 export function useCreateUser() {
   return useMutation({
-    mutationFn: async (v: { name: string; pin: string; role: Role }) => {
-      const { data: session } = await supabase.auth.getSession()
-      const token = session.session?.access_token
-      if (!token) return { ok: false, error_code: 'FORBIDDEN' } as RpcResult
-
-      const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/admin-create-user`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify(v),
-      })
-      const body = await res.json().catch(() => ({}))
-      if (res.ok && body.ok) return { ok: true } as RpcResult
-      return { ok: false, error_code: body.error ?? 'CREATE_FAILED' } as RpcResult
-    },
+    mutationFn: (v: { name: string; pin: string; role: Role }) =>
+      rpc('admin_create_user', v) as Promise<RpcResult>,
     onSuccess: invalidate,
   })
 }

@@ -139,7 +139,7 @@ test('a line can be removed before submitting', async () => {
 })
 
 test.each([
-  ['NOT_CONFIGURED', /Scanning isn't configured on this device/i],
+  ['NOT_CONFIGURED', /the one thing this demo cannot do/i],
   ['NETWORK', /Couldn't reach the scanner/i],
   ['BAD_RESPONSE', /returned something unexpected/i],
   ['HTTP', /couldn't process that image/i],
