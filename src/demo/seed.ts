@@ -233,6 +233,21 @@ export function buildWorld(): DemoDb {
     }
   }
 
+  // Part-cover roughly half the remaining shortfalls. To manufacture subtracts
+  // stock from what is outstanding, so a product with none reads "0 in stock"
+  // on every row — true, but it makes the page look like the shelf is bare.
+  // Leaving some behind gives the mix a real warehouse has: a bit on hand, not
+  // enough to fill the order.
+  const shortByLine = lines.filter((l) => !l.is_empty && l.qty_allocated < l.qty_needed)
+  for (const l of shortByLine) {
+    if (!chance(0.5)) continue
+    const gap = l.qty_needed - l.qty_allocated
+    if (gap < 2) continue
+    const k = `${l.product_id}|${l.size_code}`
+    // Strictly less than the gap, or the line would no longer need making.
+    stock.set(k, Math.min(stock.get(k) ?? 0, 0) + int(1, gap - 1))
+  }
+
   // -------------------------------------------------------- archived history
   // Sent-out orders. The app never shows these; they exist so the demo has a
   // believable trading history behind it.
@@ -260,8 +275,10 @@ export function buildWorld(): DemoDb {
   for (let d = 200; d >= 0; d--) {
     const day = addDays(today, -d)
     if (dow(day) === 0 || dow(day) === 6) continue // weekends off, mostly
-    if (chance(0.25)) continue                      // and some quiet weekdays
-    for (let k = 0, n = int(1, 5); k < n; k++) {
+    if (chance(0.15)) continue                      // and some quiet weekdays
+    // Enough distinct product+size runs that a day's grid in Reports looks
+    // like a day's work rather than a mostly-empty table.
+    for (let k = 0, n = int(4, 9); k < n; k++) {
       const p = pick(ew)
       manufacturing.push({
         id: id('mfg'), company: 'EW', made_on: day, product_id: p.id,

@@ -43,6 +43,14 @@ like.
 The business rules in `src/demo/rpc.ts` are ported from the SQL by hand, error
 codes and all. A demo that quietly cheats isn't much of a demo.
 
+## A look around
+
+| | | |
+|---|---|---|
+| ![To manufacture](public/screens/to-manufacture.png) **To manufacture** — what's short, minus what's in stock | ![Live stock](public/screens/stock.png) **Live stock** — by product or by size, corrected in place | ![Record manufacturing](public/screens/record-manufacturing.png) **Record a run** — and choose which orders it fills |
+| ![Reports](public/screens/reports-made.png) **Reports** — everything made, exportable | ![Shifts](public/screens/shifts.png) **Shifts** — own hours, Thursday-to-Wednesday pay week | ![Users](public/screens/admin-users.png) **Users** — roles, PINs, deactivation |
+| ![Enzyme Magic](public/screens/enzyme-magic.png) **Sister company** — no sizes, no stock, just what was made | ![Dark mode](public/screens/orders-dark.png) **Dark mode** — follows the phone, or pick one | |
+
 ## Worth a look
 
 **Two rules that look like bugs for about ten seconds.** Wrapping an order

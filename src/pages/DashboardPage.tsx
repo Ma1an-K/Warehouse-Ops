@@ -10,14 +10,6 @@ import { qtyClass } from '../lib/allocation'
 import { SectionCard, Empty } from '../app/SectionCard'
 import { useProductColours } from '../lib/productColours'
 
-/** Melbourne's hour, so the greeting matches the warehouse's day, not the device's. */
-function greeting(): string {
-  const hour = Number(new Date().toLocaleString('en-GB', { timeZone: 'Australia/Melbourne', hour: '2-digit', hour12: false }))
-  if (hour < 12) return 'Good morning'
-  if (hour < 18) return 'Good afternoon'
-  return 'Good evening'
-}
-
 export function DashboardPage() {
   const { user, role } = useAuth()
   const isAdmin = role === 'admin' || role === 'owner'
@@ -37,7 +29,7 @@ export function DashboardPage() {
   return (
     <div className="pb-8">
       <div className="page-head">
-        <h1 className="page-title">{greeting()}{user?.name ? `, ${user.name}` : ''}</h1>
+        <h1 className="page-title">Hello{user?.name ? `, ${user.name}` : ''}</h1>
         <p className="text-sm muted">Everything waiting on the floor today.</p>
       </div>
 

@@ -46,7 +46,7 @@ beforeEach(() => { role = 'employee' })
 
 test('greets the signed-in user', () => {
   render(wrap(<DashboardPage />))
-  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/Good (morning|afternoon|evening), Alex Moreau/)
+  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/Hello, Alex Moreau/)
 })
 
 test('quick actions link to scanning and recording', () => {
