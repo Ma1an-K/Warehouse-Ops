@@ -15,7 +15,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <LockGate verifyPin={verifyPin}><Shell /></LockGate>
-      <DemoBanner />
+      <DemoBanner pad />
     </BrowserRouter>
   )
 }
