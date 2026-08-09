@@ -84,7 +84,7 @@ begin
     end if;
     if v_short > 0 then
       insert into public.manufacturing_records (company, made_on, product_id, size_code, quantity, source)
-        values ('EW', (now() at time zone 'Australia/Melbourne')::date, v_line.product_id, v_line.size_code, v_short, 'wrap_inferred');
+        values ('KC', (now() at time zone 'Australia/Melbourne')::date, v_line.product_id, v_line.size_code, v_short, 'wrap_inferred');
       update public.order_lines set qty_allocated = qty_needed where id = v_line.id;
     end if;
   end loop;

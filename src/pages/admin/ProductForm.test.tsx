@@ -17,24 +17,24 @@ function wrap(ui: React.ReactNode) {
   return <QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>
 }
 
-test('EW create form submits name + sizes', async () => {
-  render(wrap(<ProductForm company="EW" onDone={() => {}} />))
+test('KC create form submits name + sizes', async () => {
+  render(wrap(<ProductForm company="KC" onDone={() => {}} />))
   await userEvent.type(screen.getByLabelText(/name/i), 'Carpet')
   await userEvent.click(screen.getByRole('checkbox', { name: '5L' }))
   await userEvent.click(screen.getByRole('button', { name: /save/i }))
   await waitFor(() => expect(create).toHaveBeenCalledWith(
-    expect.objectContaining({ name: 'Carpet', company: 'EW', sizes: ['5L'] }),
+    expect.objectContaining({ name: 'Carpet', company: 'KC', sizes: ['5L'] }),
   ))
 })
 
-test('EM form hides the size selector', () => {
-  render(wrap(<ProductForm company="EM" onDone={() => {}} />))
+test('KH form hides the size selector', () => {
+  render(wrap(<ProductForm company="KH" onDone={() => {}} />))
   expect(screen.queryByRole('checkbox', { name: '5L' })).toBeNull()
 })
 
 test('shows the block reason when a save is refused', async () => {
   create.mockResolvedValueOnce({ ok: false, error_code: 'NAME_TAKEN' })
-  render(wrap(<ProductForm company="EW" onDone={() => {}} />))
+  render(wrap(<ProductForm company="KC" onDone={() => {}} />))
   await userEvent.type(screen.getByLabelText(/name/i), 'Dup')
   await userEvent.click(screen.getByRole('checkbox', { name: '1L' }))
   await userEvent.click(screen.getByRole('button', { name: /save/i }))
@@ -44,8 +44,8 @@ test('shows the block reason when a save is refused', async () => {
 test('colour-clear on edit sends colour_hex as empty string', async () => {
   render(wrap(
     <ProductForm
-      company="EW"
-      product={{ id: '1', name: 'X', colour_hex: '#123456', company: 'EW', sizes: ['1L'] }}
+      company="KC"
+      product={{ id: '1', name: 'X', colour_hex: '#123456', company: 'KC', sizes: ['1L'] }}
       onDone={() => {}}
     />
   ))
@@ -58,7 +58,7 @@ test('colour-clear on edit sends colour_hex as empty string', async () => {
 
 test('thrown error surfaces a message', async () => {
   create.mockRejectedValueOnce(new Error('boom'))
-  render(wrap(<ProductForm company="EW" onDone={() => {}} />))
+  render(wrap(<ProductForm company="KC" onDone={() => {}} />))
   await userEvent.type(screen.getByLabelText(/name/i), 'Test')
   await userEvent.click(screen.getByRole('checkbox', { name: '1L' }))
   await userEvent.click(screen.getByRole('button', { name: /save/i }))

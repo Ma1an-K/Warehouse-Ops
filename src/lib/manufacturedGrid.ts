@@ -28,7 +28,7 @@ export function buildMadeGrid(products: { id: string; name: string }[], records:
   let total = 0
   for (const r of records) {
     const row = rowByProduct.get(r.product_id)
-    if (!row) continue // a record for a product not in this list (inactive, or EM)
+    if (!row) continue // a record for a product not in this list (inactive, or KH)
     const col = sizeIndex.get(r.size_code)
     if (col === undefined) continue // an unrecognised size code
     row.cells[col] = (row.cells[col] ?? 0) + r.quantity

@@ -41,7 +41,7 @@ begin
     if v_qty is null or v_qty <= 0 then return jsonb_build_object('ok', false, 'error_code', 'BAD_LINE'); end if;
     if not exists (
       select 1 from public.products p join public.product_sizes ps on ps.product_id = p.id
-      where p.id = v_pid and p.active and p.company = 'EW' and ps.size_code = v_size
+      where p.id = v_pid and p.active and p.company = 'KC' and ps.size_code = v_size
     ) then return jsonb_build_object('ok', false, 'error_code', 'BAD_LINE'); end if;
     v_key := v_pid::text || ':' || v_size;
     if v_key = any(v_seen) then return jsonb_build_object('ok', false, 'error_code', 'DUP_LINE'); end if;

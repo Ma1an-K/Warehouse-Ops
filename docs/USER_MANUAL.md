@@ -1,4 +1,4 @@
-# Enzyme Wizard — Reference Manual
+# Kestrel Clean — Reference Manual
 
 **Audience:** an AI assistant answering questions from warehouse staff about this app.
 
@@ -16,7 +16,7 @@ answers about stock or hours cost real money.
 
 ## 1. What this app is
 
-Enzyme Wizard is a warehouse operations app for an Australian cleaning-chemicals
+Kestrel Clean is a warehouse operations app for an Australian cleaning-chemicals
 manufacturer. It tracks four things:
 
 1. **Orders** — what customers have asked for, and how much of it is ready.
@@ -27,7 +27,7 @@ manufacturer. It tracks four things:
 It runs in a phone browser and can be installed to the home screen. It is used
 on the warehouse floor, standing up, often one-handed.
 
-There is a second, much smaller company inside the app called **Enzyme Magic**,
+There is a second, much smaller company inside the app called **Kestrel Home**,
 which shares the staff and the building but nothing else. See §11.
 
 **All times and dates are Melbourne time** (`Australia/Melbourne`), everywhere,
@@ -115,7 +115,7 @@ so navigation is always one tap away.
 | Manufacturing | Record manufacturing | everyone |
 | Warehouse | Live stock | everyone |
 | Warehouse | Shifts | everyone |
-| Warehouse | Enzyme Magic | everyone |
+| Warehouse | Kestrel Home | everyone |
 | Office | Reports | **admin / owner only** |
 | Office | Sales | **admin / owner only** — not built yet |
 | Office | Admin settings | **admin / owner only** |
@@ -397,9 +397,9 @@ and never by empty-bottle lines.
 
 ---
 
-## 13. Enzyme Magic
+## 13. Kestrel Home
 
-**Warehouse → Enzyme Magic.** A separate company sharing the same staff.
+**Warehouse → Kestrel Home.** A separate company sharing the same staff.
 
 It is deliberately much simpler than the main app:
 
@@ -409,7 +409,7 @@ It is deliberately much simpler than the main app:
 
 There is a date-range view with a total, and **Export CSV**.
 
-Enzyme Magic figures never mix with Enzyme Wizard figures anywhere.
+Kestrel Home figures never mix with Kestrel Clean figures anywhere.
 
 ---
 
@@ -427,7 +427,7 @@ recorded runs and the runs inferred by wrapping short orders (§7).
 
 ## 15. Admin settings — admin and owner only
 
-**Office → Admin settings.** Three tabs: **Users**, **Enzyme Wizard**, **Enzyme
+**Office → Admin settings.** Three tabs: **Users**, **Kestrel Clean**, **Kestrel
 Magic**.
 
 ### Users
@@ -514,7 +514,7 @@ State these plainly rather than improvising.
   invoice; there is no customer list.
 - **No product "Client" grouping** (PFD / TAG / Ridgeway ). Discussed, not built.
 - **No stock history before 31 July 2026.** The movement log starts then.
-- **No Enzyme Wizard manufacturing history before mid-October 2025**, and
+- **No Kestrel Clean manufacturing history before mid-October 2025**, and
   **none at all for February–April 2026** — those weekly sheets do not exist.
   The same gap applies to timesheets.
 - **No offline use.** The app needs a connection.

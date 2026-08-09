@@ -4,8 +4,8 @@
  *
  * Exact match wins first and is never overridden. Fuzzy matching runs only when
  * no catalogue name matches exactly, because the scanner's knowledge base and the
- * app catalogue drift: a real scan returned "Neutral Floor Cleaner" (the Enzyme
- * Magic wording) for the Enzyme Wizard product "Neutral Floor Wash".
+ * app catalogue drift: a real scan returned "Neutral Floor Cleaner" (the Kestrel
+ * Home wording) for the Kestrel Clean product "Neutral Floor Wash".
  */
 
 /** Lowercase, punctuation to spaces, single-spaced. `Oven & Grill` → `oven cooktop`. */

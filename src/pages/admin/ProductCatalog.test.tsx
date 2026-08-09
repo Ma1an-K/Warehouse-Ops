@@ -6,13 +6,13 @@ import { ProductCatalog } from './ProductCatalog'
 vi.mock('../../lib/products', async (orig) => ({
   ...(await orig<typeof import('../../lib/products')>()),
   useProducts: () => ({
-    data: [{ id: '1', name: 'Floor', colour_hex: '#1188ff', company: 'EW', sizes: ['1L', '5L'] }],
+    data: [{ id: '1', name: 'Floor', colour_hex: '#1188ff', company: 'KC', sizes: ['1L', '5L'] }],
     isLoading: false,
   }),
 }))
 
 test('renders products with name and sizes', async () => {
-  render(<QueryClientProvider client={queryClient}><ProductCatalog company="EW" /></QueryClientProvider>)
+  render(<QueryClientProvider client={queryClient}><ProductCatalog company="KC" /></QueryClientProvider>)
   await waitFor(() => screen.getByText('Floor'))
   expect(screen.getByText(/1L/)).toBeInTheDocument()
   expect(screen.getByText(/5L/)).toBeInTheDocument()

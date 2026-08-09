@@ -12,8 +12,8 @@ vi.mock('../lib/scan', async (orig) => ({
 vi.mock('../lib/orders', () => ({ useCreateOrder: () => ({ mutateAsync: create, isPending: false }) }))
 vi.mock('../lib/products', () => ({
   useProducts: () => ({ data: [
-    { id: 'p1', name: 'Neutral Floor Wash', colour_hex: null, company: 'EW', sizes: ['5L', '1L'] },
-    { id: 'p2', name: 'Heavy Duty Solvent', colour_hex: null, company: 'EW', sizes: ['5L'] },
+    { id: 'p1', name: 'Neutral Floor Wash', colour_hex: null, company: 'KC', sizes: ['5L', '1L'] },
+    { id: 'p2', name: 'Heavy Duty Solvent', colour_hex: null, company: 'KC', sizes: ['5L'] },
   ] }),
 }))
 const navigate = vi.fn()

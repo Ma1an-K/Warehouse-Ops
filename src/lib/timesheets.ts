@@ -41,7 +41,7 @@ export function useShiftsInRange(from: string, to: string) {
 
 export type MadeDayRecord = { made_on: string; product_id: string; size_code: string; quantity: number }
 
-/** Enzyme Wizard manufacturing across an inclusive date range, day retained. */
+/** Kestrel Clean manufacturing across an inclusive date range, day retained. */
 export function useManufacturedBetween(from: string, to: string) {
   return useQuery({
     queryKey: ['manufacturing', 'range', from, to],
@@ -49,7 +49,7 @@ export function useManufacturedBetween(from: string, to: string) {
       const { data, error } = await supabase
         .from('manufacturing_records')
         .select('made_on, product_id, size_code, quantity')
-        .eq('company', 'EW')
+        .eq('company', 'KC')
         .gte('made_on', from).lte('made_on', to)
         .order('made_on')
       if (error) throw error

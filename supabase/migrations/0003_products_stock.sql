@@ -1,4 +1,4 @@
-create type public.company as enum ('EW', 'EM');
+create type public.company as enum ('KC', 'KH');
 
 create table public.products (
   id          uuid primary key default gen_random_uuid(),

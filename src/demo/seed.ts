@@ -125,18 +125,18 @@ export function buildWorld(): DemoDb {
 
   const products: Product[] = [
     ...CATALOGUE.map(([name, colour, sizes]) => ({
-      id: id('prd'), name, colour_hex: colour, company: 'EW' as const,
+      id: id('prd'), name, colour_hex: colour, company: 'KC' as const,
       active: true, sizes: [...sizes],
       created_at: new Date(Date.now() - 380 * DAY).toISOString(),
     })),
     ...SISTER.map((name) => ({
-      id: id('prd'), name, colour_hex: '#12a47c', company: 'EM' as const,
+      id: id('prd'), name, colour_hex: '#12a47c', company: 'KH' as const,
       active: true, sizes: [] as string[],
       created_at: new Date(Date.now() - 300 * DAY).toISOString(),
     })),
   ]
-  const ew = products.filter((p) => p.company === 'EW')
-  const em = products.filter((p) => p.company === 'EM')
+  const ew = products.filter((p) => p.company === 'KC')
+  const em = products.filter((p) => p.company === 'KH')
 
   // ------------------------------------------------------------------- stock
   // Deliberately uneven: plenty of the fast movers, nothing at all of a few, so
@@ -281,14 +281,14 @@ export function buildWorld(): DemoDb {
     for (let k = 0, n = int(4, 9); k < n; k++) {
       const p = pick(ew)
       manufacturing.push({
-        id: id('mfg'), company: 'EW', made_on: day, product_id: p.id,
+        id: id('mfg'), company: 'KC', made_on: day, product_id: p.id,
         size_code: pick(p.sizes), quantity: int(2, 40), source: chance(0.15) ? 'wrap_inferred' : 'manual',
         actor: pick(users).id,
       })
     }
     if (chance(0.3)) {
       manufacturing.push({
-        id: id('mfg'), company: 'EM', made_on: day, product_id: pick(em).id,
+        id: id('mfg'), company: 'KH', made_on: day, product_id: pick(em).id,
         size_code: null, quantity: int(1, 20), source: 'manual', actor: pick(users).id,
       })
     }

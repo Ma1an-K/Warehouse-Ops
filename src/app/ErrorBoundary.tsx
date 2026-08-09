@@ -16,7 +16,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     // Kept in the console too, where the full stack is copyable.
-    console.error('Enzyme Wizard crashed:', error, info.componentStack)
+    console.error('Kestrel Clean crashed:', error, info.componentStack)
     this.setState({ stack: info.componentStack ?? null })
   }
 

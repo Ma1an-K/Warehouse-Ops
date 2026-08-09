@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useProducts } from '../lib/products'
-import { useEmRecords, useRecordEmManufacture } from '../lib/enzymeMagic'
-import { downloadEmCsv } from '../lib/emCsv'
+import { useKhRecords, useRecordKhManufacture } from '../lib/kestrelHome'
+import { downloadEmCsv } from '../lib/khCsv'
 import { melbourneToday } from '../lib/payweek'
 
 const MESSAGES: Record<string, string> = {
@@ -17,20 +17,20 @@ const auDate = (date: string) => {
 
 type View = 'record' | 'records'
 
-export function EnzymeMagicPage() {
+export function KestrelHomePage() {
   const today = melbourneToday()
   const [view, setView] = useState<View>('record')
   const [pid, setPid] = useState('')
   const [qty, setQty] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
-  // Enzyme Magic reporting reads monthly rather than weekly.
+  // Kestrel Home reporting reads monthly rather than weekly.
   const [from, setFrom] = useState(`${today.slice(0, 7)}-01`)
   const [to, setTo] = useState(today)
 
-  const { data: products } = useProducts('EM')
-  const { data: records } = useEmRecords(from, to)
-  const record = useRecordEmManufacture()
+  const { data: products } = useProducts('KH')
+  const { data: records } = useKhRecords(from, to)
+  const record = useRecordKhManufacture()
 
   const rows = records ?? []
   const total = rows.reduce((sum, r) => sum + r.quantity, 0)
@@ -57,7 +57,7 @@ export function EnzymeMagicPage() {
   return (
     <div className="pb-8">
       <div className="page-head space-y-2">
-        <h1 className="page-title">Enzyme Magic</h1>
+        <h1 className="page-title">Kestrel Home</h1>
         <div className="flex flex-wrap gap-2">
           {pill('record', 'Record manufacturing')}
           {pill('records', 'Records')}

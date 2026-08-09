@@ -12,7 +12,7 @@ const MESSAGES: Record<string, string> = {
 }
 
 export function NewOrderForm({ onDone }: { onDone: () => void }) {
-  const { data: products } = useProducts('EW')
+  const { data: products } = useProducts('KC')
   const create = useCreateOrder()
   const [customer, setCustomer] = useState('')
   const [invoice, setInvoice] = useState('')

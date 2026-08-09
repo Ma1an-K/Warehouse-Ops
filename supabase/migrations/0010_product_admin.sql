@@ -27,7 +27,7 @@ begin
     then return jsonb_build_object('ok', false, 'error_code', 'NAME_TAKEN'); end if;
   if p_colour_hex is not null and p_colour_hex <> '' and p_colour_hex !~ '^#[0-9A-Fa-f]{6}$'
     then return jsonb_build_object('ok', false, 'error_code', 'BAD_COLOUR'); end if;
-  if p_company = 'EW' then
+  if p_company = 'KC' then
     if p_sizes is null or array_length(p_sizes, 1) is null
       then return jsonb_build_object('ok', false, 'error_code', 'SIZES_REQUIRED'); end if;
     if exists (select 1 from unnest(p_sizes) s where s not in (select code from public.sizes))
@@ -35,7 +35,7 @@ begin
   end if;
   insert into public.products (name, company, colour_hex)
     values (v_name, p_company, nullif(p_colour_hex, '')) returning id into v_id;
-  if p_company = 'EW' then
+  if p_company = 'KC' then
     foreach v_size in array p_sizes loop
       insert into public.product_sizes (product_id, size_code) values (v_id, v_size) on conflict do nothing;
     end loop;
@@ -67,7 +67,7 @@ begin
   if p_colour_hex is not null and p_colour_hex <> '' and p_colour_hex !~ '^#[0-9A-Fa-f]{6}$'
     then return jsonb_build_object('ok', false, 'error_code', 'BAD_COLOUR'); end if;
   if p_add_sizes is not null and array_length(p_add_sizes, 1) is not null then
-    if v_company = 'EM' then return jsonb_build_object('ok', false, 'error_code', 'EM_HAS_NO_SIZES'); end if;
+    if v_company = 'KH' then return jsonb_build_object('ok', false, 'error_code', 'KH_HAS_NO_SIZES'); end if;
     if exists (select 1 from unnest(p_add_sizes) s where s not in (select code from public.sizes))
       then return jsonb_build_object('ok', false, 'error_code', 'BAD_SIZE'); end if;
   end if;
@@ -81,7 +81,7 @@ begin
       end if;
     end loop;
   end if;
-  if v_company = 'EW' then
+  if v_company = 'KC' then
     select count(*) into v_final_count from (
       select size_code from public.product_sizes where product_id = p_id
       union select unnest(coalesce(p_add_sizes, '{}'::text[]))

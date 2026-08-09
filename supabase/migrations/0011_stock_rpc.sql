@@ -1,4 +1,4 @@
--- Every active EW product×size, with missing stock shown as 0. security_invoker so
+-- Every active KC product×size, with missing stock shown as 0. security_invoker so
 -- the querying user's RLS on the underlying tables applies.
 create view public.stock_levels
 with (security_invoker = true) as
@@ -7,7 +7,7 @@ with (security_invoker = true) as
   from public.products p
   join public.product_sizes ps on ps.product_id = p.id
   left join public.stock s on s.product_id = p.id and s.size_code = ps.size_code
-  where p.active and p.company = 'EW';
+  where p.active and p.company = 'KC';
 
 grant select on public.stock_levels to authenticated;
 grant select on public.stock_levels to service_role;
@@ -37,7 +37,7 @@ begin
   if not exists (
     select 1 from public.products p
     join public.product_sizes ps on ps.product_id = p.id
-    where p.id = p_product and p.active and p.company = 'EW' and ps.size_code = p_size
+    where p.id = p_product and p.active and p.company = 'KC' and ps.size_code = p_size
     for update of p, ps
   ) then return jsonb_build_object('ok', false, 'error_code', 'BAD_TARGET'); end if;
 

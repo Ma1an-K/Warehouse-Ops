@@ -47,7 +47,7 @@ Deno.serve(async (req) => {
     if (taken) return json({ error: 'PIN_TAKEN' }, 409)
 
     // 4. Auth user first — the app row is useless without one.
-    const email = `u-${crypto.randomUUID()}@enzyme.local`
+    const email = `u-${crypto.randomUUID()}@kestrel.local`
     const { data: created, error: authErr } = await admin.auth.admin.createUser({
       email, email_confirm: true,
     })

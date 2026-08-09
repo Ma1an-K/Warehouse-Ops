@@ -16,13 +16,13 @@ export function AdminSettings() {
         <h1 className="page-title">Admin settings</h1>
         <div className="flex flex-wrap gap-2">
           {pill('users', 'Users')}
-          {pill('EW', 'Enzyme Wizard')}
-          {pill('EM', 'Enzyme Magic')}
+          {pill('KC', 'Kestrel Clean')}
+          {pill('KH', 'Kestrel Home')}
         </div>
       </div>
       <div className="p-2">
         {/* Keyed by company: switching tabs remounts the catalogue, so a product
-            form left open on Enzyme Wizard cannot linger over Enzyme Magic. */}
+            form left open on Kestrel Clean cannot linger over Kestrel Home. */}
         {tab === 'users'
           ? <UsersPage />
           : <ProductCatalog key={tab} company={tab} />}

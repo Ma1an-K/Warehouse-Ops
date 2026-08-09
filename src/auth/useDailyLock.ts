@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 
-const KEY = 'ew_last_unlock'
+const KEY = 'kc_last_unlock'
 function melbourneToday(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Australia/Melbourne' }).format(new Date())
 }

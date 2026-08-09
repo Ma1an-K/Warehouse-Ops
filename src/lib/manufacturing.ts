@@ -37,7 +37,7 @@ export function useRecordManufacture() {
 
 export type MadeRecord = { product_id: string; size_code: string; quantity: number }
 
-/** Everything manufactured on one Melbourne day, Enzyme Wizard only. */
+/** Everything manufactured on one Melbourne day, Kestrel Clean only. */
 export function useManufacturedOn(date: string) {
   return useQuery({
     queryKey: ['manufacturing', date],
@@ -45,7 +45,7 @@ export function useManufacturedOn(date: string) {
       const { data, error } = await supabase
         .from('manufacturing_records')
         .select('product_id, size_code, quantity')
-        .eq('company', 'EW')
+        .eq('company', 'KC')
         .eq('made_on', date)
       if (error) throw error
       return ((data ?? []) as { product_id: string; size_code: string | null; quantity: number }[])

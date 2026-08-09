@@ -23,7 +23,7 @@ export function ProductCatalog({ company }: { company: Company }) {
                 <span className="h-4 w-4 rounded-full border"
                   style={{ backgroundColor: p.colour_hex ?? 'transparent' }} />
                 <span className="font-medium">{p.name}</span>
-                {p.company === 'EW' && <span className="text-sm muted">{p.sizes.join(', ')}</span>}
+                {p.company === 'KC' && <span className="text-sm muted">{p.sizes.join(', ')}</span>}
               </button>
             </li>
           ))}

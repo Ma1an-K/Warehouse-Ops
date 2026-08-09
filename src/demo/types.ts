@@ -1,7 +1,7 @@
 /** The shape of the demo's in-memory database. Mirrors the real schema. */
 
 export type Role = 'employee' | 'admin' | 'owner'
-export type Company = 'EW' | 'EM'
+export type Company = 'KC' | 'KH'
 export type OrderStatus = 'in_progress' | 'wrapped' | 'completed'
 export type MovementReason = 'scan' | 'wrap' | 'manufacture' | 'correction' | 'delete' | 'manual'
 

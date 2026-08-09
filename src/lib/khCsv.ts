@@ -1,4 +1,4 @@
-export type EmCsvRow = { made_on: string; product_name: string; quantity: number }
+export type KhCsvRow = { made_on: string; product_name: string; quantity: number }
 
 /** `30/07/2026` — the format the accountant's other documents use. */
 const auDate = (date: string) => {
@@ -17,7 +17,7 @@ export function csvField(value: string | number): string {
   return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
 }
 
-export function toCsv(rows: EmCsvRow[]): string {
+export function toCsv(rows: KhCsvRow[]): string {
   const lines = ['Date,Product,Quantity']
   for (const r of rows) {
     lines.push([csvField(auDate(r.made_on)), csvField(r.product_name), csvField(r.quantity)].join(','))
@@ -25,14 +25,14 @@ export function toCsv(rows: EmCsvRow[]): string {
   return lines.join('\r\n')
 }
 
-export function downloadEmCsv(rows: EmCsvRow[], from: string, to: string): void {
+export function downloadEmCsv(rows: KhCsvRow[], from: string, to: string): void {
   // A BOM so Excel opens UTF-8 names (Ridgeway , ° etc) correctly rather than as mojibake.
   const blob = new Blob(['﻿' + toCsv(rows)], { type: 'text/csv;charset=utf-8' })
   const url = URL.createObjectURL(blob)
   try {
     const a = document.createElement('a')
     a.href = url
-    a.download = `enzyme-magic-${from}-${to}.csv`
+    a.download = `kestrel-home-${from}-${to}.csv`
     a.click()
   } finally {
     URL.revokeObjectURL(url)

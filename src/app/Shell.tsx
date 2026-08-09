@@ -28,7 +28,7 @@ const GROUPS: Group[] = [
   { heading: 'Warehouse', items: [
     { to: '/stock', label: 'Live stock', icon: BarChart3 },
     { to: '/shifts', label: 'Shifts', icon: Clock },
-    { to: '/enzyme-magic', label: 'Enzyme Magic', icon: Sparkles },
+    { to: '/kestrel-home', label: 'Kestrel Home', icon: Sparkles },
   ] },
   { heading: 'Office', items: [
     { to: '/reports', label: 'Reports', icon: TrendingUp, adminOnly: true },
@@ -54,7 +54,7 @@ export function Shell() {
   const nav = (
     <nav className="flex h-full flex-col gap-6 overflow-y-auto px-3 py-4">
       <Link to="/" className="px-2">
-        <span className="block font-[Archivo] text-lg font-bold tracking-tight text-[var(--nav-fg)]">Enzyme Wizard</span>
+        <span className="block font-[Archivo] text-lg font-bold tracking-tight text-[var(--nav-fg)]">Kestrel Clean</span>
         <span className="nav-heading block normal-case tracking-normal">{user?.name}</span>
       </Link>
 
@@ -114,7 +114,7 @@ export function Shell() {
             className="flex h-11 w-11 items-center justify-center rounded-lg">
             <span aria-hidden="true" className="text-xl leading-none">☰</span>
           </button>
-          <span className="font-[Archivo] font-bold tracking-tight">Enzyme Wizard</span>
+          <span className="font-[Archivo] font-bold tracking-tight">Kestrel Clean</span>
           <span className="ml-auto text-sm text-[var(--muted)]">{user?.name}</span>
         </header>
 

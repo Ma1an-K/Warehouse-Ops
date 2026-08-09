@@ -43,7 +43,7 @@ test('signing in counts as the day’s unlock, so the PIN is not asked for twice
   await waitFor(() => screen.getByText('status:authed'))
 
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Australia/Melbourne' }).format(new Date())
-  expect(localStorage.getItem('ew_last_unlock')).toBe(today)
+  expect(localStorage.getItem('kc_last_unlock')).toBe(today)
 })
 
 test('the app never stops on the loading screen', async () => {

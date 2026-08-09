@@ -9,7 +9,7 @@ import { ShiftsPage } from '../pages/ShiftsPage'
 import { UploadOrderPage } from '../pages/UploadOrderPage'
 import { ToManufacturePage } from '../pages/ToManufacturePage'
 import { ReportsPage } from '../pages/ReportsPage'
-import { EnzymeMagicPage } from '../pages/EnzymeMagicPage'
+import { KestrelHomePage } from '../pages/KestrelHomePage'
 import { DashboardPage } from '../pages/DashboardPage'
 import { SettingsPage } from '../pages/SettingsPage'
 
@@ -23,7 +23,7 @@ export function AppRoutes() {
       <Route path="/manufacturing" element={<ManufacturingPage />} />
       <Route path="/stock" element={<StockPage />} />
       <Route path="/shifts" element={<ShiftsPage />} />
-      <Route path="/enzyme-magic" element={<EnzymeMagicPage />} />
+      <Route path="/kestrel-home" element={<KestrelHomePage />} />
       <Route path="/settings" element={<SettingsPage />} />
       <Route path="/reports" element={
         <RequireRole allow={['admin', 'owner']}><ReportsPage /></RequireRole>

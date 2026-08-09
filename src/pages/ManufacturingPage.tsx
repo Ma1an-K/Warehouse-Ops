@@ -37,7 +37,7 @@ function shortfall(o: Order, pid: string, size: string): number {
 }
 
 export function ManufacturingPage() {
-  const { data: products } = useProducts('EW')
+  const { data: products } = useProducts('KC')
   const { data: orders } = useOrders('in_progress')
   const record = useRecordManufacture()
 

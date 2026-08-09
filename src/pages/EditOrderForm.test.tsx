@@ -18,8 +18,8 @@ vi.mock('../lib/stock', () => ({
 }))
 vi.mock('../lib/products', () => ({
   useProducts: () => ({ data: [
-    { id: 'p1', name: 'Floor', colour_hex: null, company: 'EW', sizes: ['5L', '1L'] },
-    { id: 'p3', name: 'Oven', colour_hex: null, company: 'EW', sizes: ['5L'] },
+    { id: 'p1', name: 'Floor', colour_hex: null, company: 'KC', sizes: ['5L', '1L'] },
+    { id: 'p3', name: 'Oven', colour_hex: null, company: 'KC', sizes: ['5L'] },
   ] }),
 }))
 

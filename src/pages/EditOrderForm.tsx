@@ -26,7 +26,7 @@ const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n
 const num = (s: string) => (s.trim() === '' ? null : Number(s))
 
 export function EditOrderForm({ order, onDone }: { order: Order; onDone: () => void }) {
-  const { data: products } = useProducts('EW')
+  const { data: products } = useProducts('KC')
   const { data: stock } = useStock()
   const edit = useEditOrder()
 

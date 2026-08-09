@@ -11,7 +11,7 @@ vi.mock('../lib/orders', async (orig) => ({
 }))
 vi.mock('../lib/products', async (orig) => ({
   ...(await orig<typeof import('../lib/products')>()),
-  useProducts: () => ({ data: [{ id: 'p1', name: 'Floor', colour_hex: null, company: 'EW', sizes: ['1L', '5L'] }], isLoading: false }),
+  useProducts: () => ({ data: [{ id: 'p1', name: 'Floor', colour_hex: null, company: 'KC', sizes: ['1L', '5L'] }], isLoading: false }),
 }))
 
 function wrap(ui: React.ReactNode) {

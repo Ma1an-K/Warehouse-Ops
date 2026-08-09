@@ -9,7 +9,7 @@ import { useProducts } from './products'
  * the colour belongs to the product, not to a stock level.
  */
 export function useProductColours(): (productId: string) => string | null {
-  const { data } = useProducts('EW')
+  const { data } = useProducts('KC')
   const byId = new Map((data ?? []).map((p) => [p.id, p.colour_hex]))
   return (productId: string) => byId.get(productId) ?? null
 }

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 
 export type Theme = 'light' | 'dark' | 'system'
 
-export const THEME_KEY = 'ew-theme'
+export const THEME_KEY = 'kc-theme'
 
 const isTheme = (v: unknown): v is Theme => v === 'light' || v === 'dark' || v === 'system'
 

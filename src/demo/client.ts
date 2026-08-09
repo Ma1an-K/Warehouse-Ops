@@ -65,9 +65,9 @@ function rowsFor(table: string): Record<string, unknown>[] {
       }))
 
     case 'stock_levels':
-      // The view: every active EW product × size, with a missing row as zero.
+      // The view: every active KC product × size, with a missing row as zero.
       return db.products
-        .filter((p) => p.company === 'EW' && p.active)
+        .filter((p) => p.company === 'KC' && p.active)
         .flatMap((p) => p.sizes.map((size) => ({
           product_id: p.id, product_name: p.name, size_code: size,
           quantity: db.stock.get(`${p.id}|${size}`) ?? 0,

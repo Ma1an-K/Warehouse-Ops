@@ -30,7 +30,7 @@ begin
   if p_qty is null or p_qty <= 0 then return jsonb_build_object('ok', false, 'error_code', 'BAD_QTY'); end if;
   if not exists (
     select 1 from public.products p join public.product_sizes ps on ps.product_id = p.id
-    where p.id = p_product and p.active and p.company = 'EW' and ps.size_code = p_size
+    where p.id = p_product and p.active and p.company = 'KC' and ps.size_code = p_size
   ) then return jsonb_build_object('ok', false, 'error_code', 'BAD_PRODUCT'); end if;
   if v_n <> (select count(distinct x) from unnest(v_ids) x) then
     return jsonb_build_object('ok', false, 'error_code', 'DUP_ORDER');
@@ -80,7 +80,7 @@ begin
 
   -- audit the FULL run, not just the leftover
   insert into public.manufacturing_records (company, made_on, product_id, size_code, quantity, source, actor)
-    values ('EW', (now() at time zone 'Australia/Melbourne')::date, p_product, p_size, p_qty, 'manual', v_actor);
+    values ('KC', (now() at time zone 'Australia/Melbourne')::date, p_product, p_size, p_qty, 'manual', v_actor);
 
   return jsonb_build_object('ok', true, 'allocated', v_allocated, 'to_stock', v_budget);
 end; $$;
@@ -117,7 +117,7 @@ begin
     end if;
     if v_short > 0 then
       insert into public.manufacturing_records (company, made_on, product_id, size_code, quantity, source, actor)
-        values ('EW', (now() at time zone 'Australia/Melbourne')::date, v_line.product_id, v_line.size_code, v_short, 'wrap_inferred', v_actor);
+        values ('KC', (now() at time zone 'Australia/Melbourne')::date, v_line.product_id, v_line.size_code, v_short, 'wrap_inferred', v_actor);
       update public.order_lines set qty_allocated = qty_needed where id = v_line.id;
     end if;
   end loop;

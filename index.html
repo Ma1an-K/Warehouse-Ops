@@ -8,16 +8,16 @@
     <!-- viewport-fit=cover is what makes env(safe-area-inset-*) mean anything on
          an iPhone; without it the drawer sits under the notch. -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <!-- The brand navy, so the iOS status bar continues the logo. -->
-    <meta name="theme-color" content="#222946" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0d1614" media="(prefers-color-scheme: dark)" />
+    <!-- --nav-bg in both schemes, so the iOS status bar continues the nav bar. -->
+    <meta name="theme-color" content="#10231f" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0a1412" media="(prefers-color-scheme: dark)" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-title" content="Enzyme" />
-    <title>Enzyme Wizard</title>
+    <meta name="apple-mobile-web-app-title" content="Kestrel" />
+    <title>Kestrel Clean</title>
     <script>
       // Painted before the first frame, or the app flashes white on a dark phone.
       try {
-        var t = localStorage.getItem('ew-theme') || 'system'
+        var t = localStorage.getItem('kc-theme') || 'system'
         var dark = t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
         if (dark) document.documentElement.classList.add('dark')
       } catch (e) { /* storage unavailable — light it is */ }

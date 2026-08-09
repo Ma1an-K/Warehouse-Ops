@@ -4,7 +4,7 @@ import { queryClient } from './queryClient'
 import { rpc } from './rpc'
 export type { RpcResult } from './rpc'
 
-export type Company = 'EW' | 'EM'
+export type Company = 'KC' | 'KH'
 export type Product = { id: string; name: string; colour_hex: string | null; company: Company; sizes: string[] }
 
 export function useProducts(company: Company) {
@@ -25,10 +25,10 @@ export function useProducts(company: Company) {
 }
 
 // A catalog change also affects the Live Stock view (stock_levels derives from
-// active EW products × their sizes), so refresh both after an EW mutation.
+// active KC products × their sizes), so refresh both after an KC mutation.
 function invalidateProductViews(company: Company) {
   queryClient.invalidateQueries({ queryKey: ['products', company] })
-  if (company === 'EW') queryClient.invalidateQueries({ queryKey: ['stock'] })
+  if (company === 'KC') queryClient.invalidateQueries({ queryKey: ['stock'] })
 }
 
 export function useCreateProduct() {
@@ -55,19 +55,19 @@ export function useDeleteProduct() {
 }
 
 /**
- * Active EW products in the order they were added to the catalogue, which is the
+ * Active KC products in the order they were added to the catalogue, which is the
  * order the warehouse's manufacturing sheet uses. Deliberately NOT the same as
  * useProducts, which sorts alphabetically because that is what makes a long
  * dropdown usable.
  */
 export function useProductsInCatalogueOrder() {
   return useQuery({
-    queryKey: ['products', 'EW', 'catalogue-order'],
+    queryKey: ['products', 'KC', 'catalogue-order'],
     queryFn: async (): Promise<{ id: string; name: string }[]> => {
       const { data, error } = await supabase
         .from('products')
         .select('id, name, created_at')
-        .eq('company', 'EW').eq('active', true)
+        .eq('company', 'KC').eq('active', true)
         .order('created_at').order('name')
       if (error) throw error
       return ((data ?? []) as { id: string; name: string }[]).map((p) => ({ id: p.id, name: p.name }))

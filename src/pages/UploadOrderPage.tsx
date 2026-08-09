@@ -46,7 +46,7 @@ export function UploadOrderPage({ initialFile, onDone, onCancel }: {
   onCancel?: () => void
 } = {}) {
   const navigate = useNavigate()
-  const { data: products } = useProducts('EW')
+  const { data: products } = useProducts('KC')
   const scan = useScanOrder()
   const create = useCreateOrder()
 

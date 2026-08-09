@@ -83,7 +83,7 @@ const isAdmin = (ctx: Ctx) => {
 const isOwner = (ctx: Ctx) => ctx.db.users.find((x) => x.id === ctx.actorId)?.role === 'owner'
 
 const sellable = (db: DemoDb, pid: string, size: string) =>
-  db.products.some((p) => p.id === pid && p.active && p.company === 'EW' && p.sizes.includes(size))
+  db.products.some((p) => p.id === pid && p.active && p.company === 'KC' && p.sizes.includes(size))
 
 // --------------------------------------------------------------------- orders
 
@@ -252,7 +252,7 @@ function wrapOrder(ctx: Ctx, a: { p_order: string }): Rpc {
       // The pallet went out complete, so those boxes existed. Record the
       // production rather than let the books show goods that never were.
       db.manufacturing.push({
-        id: nid('mfg'), company: 'EW', made_on: melbourneToday(),
+        id: nid('mfg'), company: 'KC', made_on: melbourneToday(),
         product_id: l.product_id, size_code: l.size_code, quantity: gap,
         source: 'wrap_inferred', actor: ctx.actorId,
       })
@@ -362,7 +362,7 @@ function recordManufacture(ctx: Ctx, a: ManufactureArgs): Rpc {
   }
 
   db.manufacturing.push({
-    id: nid('mfg'), company: 'EW', made_on: melbourneToday(),
+    id: nid('mfg'), company: 'KC', made_on: melbourneToday(),
     product_id: a.p_product, size_code: a.p_size, quantity: a.p_qty,
     source: 'manual', actor: ctx.actorId,
   })
@@ -387,9 +387,9 @@ function recordManufacture(ctx: Ctx, a: ManufactureArgs): Rpc {
 function recordEmManufacture(ctx: Ctx, a: { p_product: string; p_qty: number }): Rpc {
   const { db } = ctx
   if (!a.p_qty || a.p_qty <= 0) return fail('BAD_QTY')
-  if (!db.products.some((p) => p.id === a.p_product && p.active && p.company === 'EM')) return fail('BAD_PRODUCT')
+  if (!db.products.some((p) => p.id === a.p_product && p.active && p.company === 'KH')) return fail('BAD_PRODUCT')
   db.manufacturing.push({
-    id: nid('mfg'), company: 'EM', made_on: melbourneToday(),
+    id: nid('mfg'), company: 'KH', made_on: melbourneToday(),
     product_id: a.p_product, size_code: null, quantity: a.p_qty, source: 'manual', actor: ctx.actorId,
   })
   return ok()
@@ -498,7 +498,7 @@ const HEX = /^#[0-9a-fA-F]{6}$/
 
 function adminCreateProduct(
   ctx: Ctx,
-  a: { p_name: string; p_company: 'EW' | 'EM'; p_colour_hex: string; p_sizes: string[] },
+  a: { p_name: string; p_company: 'KC' | 'KH'; p_colour_hex: string; p_sizes: string[] },
 ): Rpc {
   const { db } = ctx
   if (!isAdmin(ctx)) return fail('FORBIDDEN')
@@ -506,8 +506,8 @@ function adminCreateProduct(
   if (!name) return fail('NAME_REQUIRED')
   if (db.products.some((p) => p.active && p.company === a.p_company && p.name.toLowerCase() === name.toLowerCase())) return fail('NAME_TAKEN')
   if (a.p_colour_hex && !HEX.test(a.p_colour_hex)) return fail('BAD_COLOUR')
-  if (a.p_company === 'EM' && a.p_sizes?.length) return fail('EM_HAS_NO_SIZES')
-  if (a.p_company === 'EW' && !a.p_sizes?.length) return fail('SIZES_REQUIRED')
+  if (a.p_company === 'KH' && a.p_sizes?.length) return fail('KH_HAS_NO_SIZES')
+  if (a.p_company === 'KC' && !a.p_sizes?.length) return fail('SIZES_REQUIRED')
   const id = nid('prd')
   db.products.push({
     id, name, colour_hex: a.p_colour_hex || '#12a47c', company: a.p_company,
@@ -538,7 +538,7 @@ function adminUpdateProduct(ctx: Ctx, a: ProductArgs): Rpc {
   if (a.p_colour_hex) p.colour_hex = a.p_colour_hex
   p.sizes = p.sizes.filter((s) => !(a.p_remove_sizes ?? []).includes(s))
   for (const s of a.p_add_sizes ?? []) if (!p.sizes.includes(s)) p.sizes.push(s)
-  if (p.company === 'EW' && p.sizes.length === 0) return fail('SIZES_REQUIRED')
+  if (p.company === 'KC' && p.sizes.length === 0) return fail('SIZES_REQUIRED')
   return ok()
 }
 
@@ -576,7 +576,7 @@ export function callRpc(ctx: Ctx, name: string, args: Record<string, unknown>): 
     case 'allocate_from_stock': return allocateFromStock(ctx, a)
     case 'set_stock_quantity': return setStockQuantity(ctx, a)
     case 'record_manufacture': return recordManufacture(ctx, a)
-    case 'record_em_manufacture': return recordEmManufacture(ctx, a)
+    case 'record_kh_manufacture': return recordEmManufacture(ctx, a)
     case 'change_my_pin': return changeMyPin(ctx, a)
     case 'admin_list_users': return adminListUsers(ctx)
     case 'admin_create_user': return adminCreateUser(ctx, a)

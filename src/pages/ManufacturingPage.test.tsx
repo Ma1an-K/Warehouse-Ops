@@ -7,7 +7,7 @@ import { ManufacturingPage } from './ManufacturingPage'
 const record = vi.fn().mockResolvedValue({ ok: true, allocated: 0, to_stock: 10 })
 vi.mock('../lib/manufacturing', () => ({ useRecordManufacture: () => ({ mutateAsync: record, isPending: false }) }))
 vi.mock('../lib/products', () => ({
-  useProducts: () => ({ data: [{ id: 'p1', name: 'Floor', colour_hex: null, company: 'EW', sizes: ['5L', '1L'] }] }),
+  useProducts: () => ({ data: [{ id: 'p1', name: 'Floor', colour_hex: null, company: 'KC', sizes: ['5L', '1L'] }] }),
 }))
 vi.mock('../lib/orders', async (orig) => ({
   ...(await orig<typeof import('../lib/orders')>()),

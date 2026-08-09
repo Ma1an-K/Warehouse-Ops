@@ -7,9 +7,9 @@ import { AdminSettings } from './AdminSettings'
 vi.mock('../../lib/products', async (orig) => ({
   ...(await orig<typeof import('../../lib/products')>()),
   useProducts: (company: string) => ({
-    data: company === 'EW'
-      ? [{ id: '1', name: 'Neutral Floor Wash', colour_hex: '#1188ff', company: 'EW', sizes: ['5L'] }]
-      : [{ id: '2', name: 'Magic Spray', colour_hex: null, company: 'EM', sizes: [] }],
+    data: company === 'KC'
+      ? [{ id: '1', name: 'Neutral Floor Wash', colour_hex: '#1188ff', company: 'KC', sizes: ['5L'] }]
+      : [{ id: '2', name: 'Home Spray', colour_hex: null, company: 'KH', sizes: [] }],
     isLoading: false,
   }),
 }))
@@ -26,7 +26,7 @@ vi.mock('../../lib/users', () => ({
 
 const wrap = (ui: React.ReactNode) => <QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>
 
-const openCatalogue = () => userEvent.click(screen.getByRole('button', { name: 'Enzyme Wizard' }))
+const openCatalogue = () => userEvent.click(screen.getByRole('button', { name: 'Kestrel Clean' }))
 
 test('switching company closes an open product form', async () => {
   render(wrap(<AdminSettings />))
@@ -34,8 +34,8 @@ test('switching company closes an open product form', async () => {
   await userEvent.click(screen.getByRole('button', { name: /Neutral Floor Wash/ }))
   expect(screen.getByLabelText(/name/i)).toHaveValue('Neutral Floor Wash')
 
-  await userEvent.click(screen.getByRole('button', { name: /enzyme magic/i }))
-  // The Enzyme Wizard product must not still be open over the Enzyme Magic tab.
+  await userEvent.click(screen.getByRole('button', { name: /kestrel home/i }))
+  // The Kestrel Clean product must not still be open over the Kestrel Home tab.
   expect(screen.queryByDisplayValue('Neutral Floor Wash')).toBeNull()
-  expect(screen.getByRole('button', { name: /Magic Spray/ })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /Home Spray/ })).toBeInTheDocument()
 })

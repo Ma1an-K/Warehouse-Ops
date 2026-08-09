@@ -84,7 +84,7 @@ grant execute on function public.send_order(uuid) to authenticated;
 grant execute on function public.allocate_from_stock(uuid, uuid, text) to authenticated;
 grant execute on function public.set_stock_quantity(uuid, text, int, int) to authenticated;
 grant execute on function public.record_manufacture(uuid, text, int, uuid[]) to authenticated;
-grant execute on function public.record_em_manufacture(uuid, int) to authenticated;
+grant execute on function public.record_kh_manufacture(uuid, int) to authenticated;
 grant execute on function public.change_my_pin(text, text) to authenticated;
 grant execute on function public.admin_list_users() to authenticated;
 grant execute on function public.admin_set_pin(uuid, text) to authenticated;

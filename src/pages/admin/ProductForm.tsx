@@ -12,7 +12,7 @@ const MESSAGES: Record<string, string> = {
   SIZES_REQUIRED: 'Pick at least one size.',
   SIZE_IN_USE: 'Cannot remove a size that is in use',
   PRODUCT_IN_USE: 'Cannot delete a product that is in use',
-  EM_HAS_NO_SIZES: 'Enzyme Magic products have no sizes.',
+  KH_HAS_NO_SIZES: 'Kestrel Home products have no sizes.',
   FORBIDDEN: 'You do not have permission.',
 }
 function message(r: RpcResult) {
@@ -73,7 +73,7 @@ export function ProductForm({ company, product, onDone }: { company: Company; pr
           <button type="button" onClick={() => setColour('')} className="text-sm muted">Clear</button>
         </div>
       </div>
-      {company === 'EW' && (
+      {company === 'KC' && (
         <fieldset>
           <legend className="text-sm">Sizes</legend>
           <div className="mt-1 flex flex-wrap gap-3">
