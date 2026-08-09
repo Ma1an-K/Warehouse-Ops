@@ -3,7 +3,7 @@
 A progressive web app for running a chemical manufacturer's warehouse floor:
 orders, live stock, what needs making, and timesheets.
 
-**Live demo:** [coming soon](#) — sign in with PIN `1234`
+**Live demo:** [warehouse-ops-demo.vercel.app](https://warehouse-ops-demo.vercel.app/) — sign in with PIN `1234`
 
 ![Kestrel Clean](public/hero.png)
 
@@ -49,7 +49,7 @@ codes and all. A demo that quietly cheats isn't much of a demo.
 |---|---|---|
 | ![To manufacture](public/screens/to-manufacture.png) **To manufacture** — what's short, minus what's in stock | ![Live stock](public/screens/stock.png) **Live stock** — by product or by size, corrected in place | ![Record manufacturing](public/screens/record-manufacturing.png) **Record a run** — and choose which orders it fills |
 | ![Reports](public/screens/reports-made.png) **Reports** — everything made, exportable | ![Shifts](public/screens/shifts.png) **Shifts** — own hours, Thursday-to-Wednesday pay week | ![Users](public/screens/admin-users.png) **Users** — roles, PINs, deactivation |
-| ![Kestrel Home](public/screens/kestrel-home.png) **Sister company** — no sizes, no stock, just what was made | ![Dark mode](public/screens/orders-dark.png) **Dark mode** — follows the phone, or pick one | |
+| ![Kestrel Home](public/screens/kestrel-home.png) **Sister company** — no sizes, no stock, just what was made | ![Light mode](public/screens/orders-light.png) **Light mode** — follows the phone, or pick one | |
 
 ## Worth a look
 
