@@ -84,6 +84,9 @@ export function ShiftsPage() {
                   <span className="num block text-sm muted">
                     {s?.time_in && s?.time_out ? `${hhmm(s.time_in)} – ${hhmm(s.time_out)}` : 'No hours logged'}
                   </span>
+                  {/* Shown back to the person who wrote it: a note they can't see is
+                      a note they can't correct before payroll reads it. */}
+                  {s?.notes && <span className="block truncate text-xs muted">{s.notes}</span>}
                   {/* The bar tells a light day and a long one apart at a glance,
                       which a column of numbers alone does not. */}
                   <span aria-hidden="true" className="mt-1 block h-1.5 rounded-full bg-[var(--line)]">

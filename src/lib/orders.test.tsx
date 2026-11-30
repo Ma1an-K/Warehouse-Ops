@@ -35,3 +35,24 @@ test('useOrders maps nested lines and computes weight from allocated boxes', asy
   // weight = 3*15 + 1*9 = 54
   expect(o.weight_kg).toBe(54)
 })
+
+describe('the saved freight embed', () => {
+  const saved = { destination: { source: 'suburb', suburb: 'DANDENONG SOUTH', state: 'VIC', postcode: '3175' }, pallets: [{ type: 'plain', length_cm: 120, width_cm: 100, height_cm: 150, weight_kg: 400 }], extras: ['crane'] }
+  const freightFor = async (embed: unknown) => {
+    queryClient.clear()
+    eq.mockResolvedValueOnce({ data: [{ id: 'o2', customer_name: 'Acme', status: 'wrapped', allocate_on: true, order_lines: [], order_freight: embed }], error: null })
+    const { result } = renderHook(() => useOrders('wrapped'), { wrapper: wrap })
+    await waitFor(() => expect(result.current.data).toHaveLength(1))
+    return result.current.data![0].freight
+  }
+  test('an object embed is the freight', async () => expect(await freightFor(saved)).toEqual({ ...saved, measured: false, instructions: null, booking: null, broker2_job: null, broker1_draft: null }))
+  test('a one-element array is the freight', async () => expect(await freightFor([saved])).toEqual({ ...saved, measured: false, instructions: null, booking: null, broker2_job: null, broker1_draft: null }))
+  test('an empty array is no freight', async () => expect(await freightFor([])).toBeNull())
+  test('null is no freight', async () => expect(await freightFor(null)).toBeNull())
+  test('an absent embed is no freight', async () => expect(await freightFor(undefined)).toBeNull())
+  test('warehouse rows with no destination yet, and the Measured flag, come through', async () => {
+    const rows = [{ type: 'chep', length_cm: 117, width_cm: 117, height_cm: 140 }]
+    expect(await freightFor({ destination: null, pallets: rows, measured: true, extras: [] }))
+      .toMatchObject({ destination: null, pallets: rows, measured: true })
+  })
+})

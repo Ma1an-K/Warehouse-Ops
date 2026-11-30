@@ -20,7 +20,7 @@ function wrap(ui: React.ReactNode) {
 
 test('builds a line and submits create_order', async () => {
   render(wrap(<NewOrderForm onDone={() => {}} />))
-  await userEvent.type(screen.getByLabelText(/customer/i), 'Acme')
+  await userEvent.type(screen.getByLabelText('customer'), 'Acme')
   await userEvent.click(screen.getByRole('button', { name: 'product' }))
   await userEvent.click(screen.getByRole('option', { name: 'Floor' }))
   await userEvent.click(screen.getByRole('button', { name: '5L' }))
@@ -46,4 +46,42 @@ test('an empty-bottle line is submitted with empty: true', async () => {
   await waitFor(() => expect(create).toHaveBeenCalledWith(expect.objectContaining({
     lines: [{ product_id: 'p1', size_code: '5L', qty: 15, empty: true }],
   })))
+})
+
+test('a typed delivery address goes with the order, and none is sent when it is left blank', async () => {
+  create.mockClear()
+  render(wrap(<NewOrderForm onDone={() => {}} />))
+  await userEvent.type(screen.getByLabelText('customer'), 'Acme')
+  await userEvent.click(screen.getByRole('button', { name: 'product' }))
+  await userEvent.click(screen.getByRole('option', { name: 'Floor' }))
+  await userEvent.click(screen.getByRole('button', { name: '5L' }))
+  await userEvent.click(screen.getByRole('button', { name: /add line/i }))
+  await userEvent.click(screen.getByRole('button', { name: /create order/i }))
+  await waitFor(() => expect(create).toHaveBeenCalledWith(expect.objectContaining({ shipTo: null })))
+
+  await userEvent.type(screen.getByLabelText('ship to suburb'), 'Lantern')
+  await userEvent.type(screen.getByLabelText('ship to state'), 'nsw')
+  await userEvent.type(screen.getByLabelText('ship to postcode'), '2165')
+  await userEvent.click(screen.getByRole('button', { name: /create order/i }))
+  await waitFor(() => expect(create).toHaveBeenLastCalledWith(expect.objectContaining({
+    shipTo: { name: '', street: '', suburb: 'Lantern', state: 'NSW', postcode: '2165' },
+  })))
+})
+
+test('a typed customer PO goes with the order, trimmed, and none is sent when it is left blank', async () => {
+  create.mockClear()
+  render(wrap(<NewOrderForm onDone={() => {}} />))
+  await userEvent.type(screen.getByLabelText('customer'), 'Redgum')
+  await userEvent.click(screen.getByRole('button', { name: 'product' }))
+  await userEvent.click(screen.getByRole('option', { name: 'Floor' }))
+  await userEvent.click(screen.getByRole('button', { name: '5L' }))
+  await userEvent.click(screen.getByRole('button', { name: /add line/i }))
+  await userEvent.click(screen.getByRole('button', { name: /create order/i }))
+  await waitFor(() => expect(create).toHaveBeenCalledWith(expect.objectContaining({ purchaseOrder: null })))
+
+  const po = screen.getByLabelText('customer po')
+  expect(po).toHaveAttribute('maxLength', '50')
+  await userEvent.type(po, ' PV317044 ')
+  await userEvent.click(screen.getByRole('button', { name: /create order/i }))
+  await waitFor(() => expect(create).toHaveBeenLastCalledWith(expect.objectContaining({ purchaseOrder: 'PV317044' })))
 })

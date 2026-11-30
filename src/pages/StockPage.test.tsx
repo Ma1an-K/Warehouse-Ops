@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClientProvider } from '@tanstack/react-query'
+import { MemoryRouter } from 'react-router-dom'
 import { queryClient } from '../lib/queryClient'
 import { StockPage } from './StockPage'
 
@@ -21,7 +22,7 @@ vi.mock('../lib/stock', async (orig) => ({
 }))
 
 function wrap(ui: React.ReactNode) {
-  return <QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>
+  return <MemoryRouter><QueryClientProvider client={queryClient}>{ui}</QueryClientProvider></MemoryRouter>
 }
 
 test('lists stock rows and filters by search', async () => {
@@ -49,4 +50,9 @@ test('editing a quantity calls setStockQuantity with the shown value as expected
   await waitFor(() => expect(setQty).toHaveBeenCalledWith(
     expect.objectContaining({ product_id: '1', size_code: '1L', new_qty: 5, expected_qty: 3 }),
   ))
+})
+
+test('Live stock links to the stock check', () => {
+  render(wrap(<StockPage />))
+  expect(screen.getByRole('link', { name: 'Stock check' })).toHaveAttribute('href', '/stock/check')
 })

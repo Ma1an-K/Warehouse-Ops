@@ -14,13 +14,14 @@ vi.mock('../lib/products', () => ({
   useProducts: () => ({ data: [
     { id: 'p1', name: 'Neutral Floor Wash', colour_hex: null, company: 'KC', sizes: ['5L', '1L'] },
     { id: 'p2', name: 'Heavy Duty Solvent', colour_hex: null, company: 'KC', sizes: ['5L'] },
+    { id: 'p3', name: 'Hard Surface Redgum', colour_hex: null, company: 'KC', sizes: ['5L'] },
   ] }),
 }))
 const navigate = vi.fn()
 vi.mock('react-router-dom', () => ({ useNavigate: () => navigate }))
 
 const SCANNED: ScannedOrder = {
-  client_name: 'Harbourline Cleaning Supplies', invoice_no: '00041207', notes: 'Handwritten: MYERS',
+  client_name: 'Harbourline Cleaning Supplies', invoice_no: '00041207', notes: 'Handwritten: REAR DOCK', ship_to: null, purchase_order: '',
   lines: [
     { name: 'neutral floor wash', size_code: '5L', qty: 5 }, // matches p1 case-insensitively
     { name: 'Heavy  Duty', size_code: '5L', qty: 10 },      // matches p2 after collapsing spaces
@@ -88,7 +89,7 @@ test('review pre-fills the order and resolves products by normalised exact match
   await pickAndScan()
   expect(await screen.findByLabelText('customer')).toHaveValue('Harbourline Cleaning Supplies')
   expect(screen.getByLabelText('invoice')).toHaveValue('00041207')
-  expect(screen.getByLabelText('notes')).toHaveValue('Handwritten: MYERS')
+  expect(screen.getByLabelText('notes')).toHaveValue('Handwritten: REAR DOCK')
   // Collapsed, a line says what it is without being opened.
   expect(screen.getByRole('group', { name: 'line 1' })).toHaveTextContent(/Neutral Floor Wash · 5L × 5 boxes/)
   await expandLine(1)
@@ -118,12 +119,14 @@ test('resolving the last line allows submit, which creates the order and leaves 
   await userEvent.click(sizes(3).getByRole('button', { name: '1L' }))
   await userEvent.click(screen.getByRole('button', { name: /create order/i }))
   await waitFor(() => expect(create).toHaveBeenCalledWith({
-    customer: 'Harbourline Cleaning Supplies', invoice: '00041207', notes: 'Handwritten: MYERS', allocate: true,
+    customer: 'Harbourline Cleaning Supplies', invoice: '00041207', notes: 'Handwritten: REAR DOCK', allocate: true,
     lines: [
       { product_id: 'p1', size_code: '5L', qty: 5, empty: false },
       { product_id: 'p2', size_code: '5L', qty: 10, empty: false },
       { product_id: 'p1', size_code: '1L', qty: 5, empty: false },
     ],
+    shipTo: null,
+    purchaseOrder: null,
   }))
   expect(navigate).toHaveBeenCalledWith('/orders')
 })
@@ -227,4 +230,72 @@ test('a line still missing a product opens itself; resolved lines stay closed', 
   expect(screen.getByRole('button', { name: 'expand line 1' })).toHaveAttribute('aria-expanded', 'false')
   expect(productTrigger(3)).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'product 1' })).toBeNull()
+})
+
+const ELLERY = { name: 'Ellery & Sons Pty Ltd', street: '12 Lantern St', suburb: 'Lantern', state: 'NSW', postcode: '2165' }
+const shipTo = () => within(screen.getByRole('region', { name: 'ship to' }))
+
+test('the scanned delivery address is shown, can be corrected, and goes with the order', async () => {
+  scan.mockResolvedValue({ ...SCANNED, lines: SCANNED.lines.slice(0, 2), ship_to: ELLERY })
+  render(<UploadOrderPage />)
+  await pickAndScan()
+  expect(await screen.findByLabelText('ship to name')).toHaveValue('Ellery & Sons Pty Ltd')
+  expect(screen.getByLabelText('ship to street')).toHaveValue('12 Lantern St')
+  expect(screen.getByLabelText('ship to state')).toHaveValue('NSW')
+  expect(shipTo().getByText(/read from the invoice/i)).toBeInTheDocument()
+
+  const postcode = screen.getByLabelText('ship to postcode')
+  await userEvent.clear(postcode)
+  await userEvent.type(postcode, '2166')
+  await userEvent.click(screen.getByRole('button', { name: /create order/i }))
+  await waitFor(() => expect(create).toHaveBeenCalledWith(expect.objectContaining({
+    shipTo: { ...ELLERY, postcode: '2166' },
+  })))
+})
+
+test('no scanned address says so, and one can be typed in', async () => {
+  scan.mockResolvedValue({ ...SCANNED, lines: SCANNED.lines.slice(0, 2) })
+  render(<UploadOrderPage />)
+  await pickAndScan()
+  expect(await screen.findByLabelText('ship to suburb')).toHaveValue('')
+  expect(shipTo().getByText(/didn't read a delivery address/i)).toBeInTheDocument()
+
+  await userEvent.type(screen.getByLabelText('ship to suburb'), 'Lantern')
+  await userEvent.click(screen.getByRole('button', { name: /create order/i }))
+  await waitFor(() => expect(create).toHaveBeenCalledWith(expect.objectContaining({
+    shipTo: { name: '', street: '', suburb: 'Lantern', state: '', postcode: '' },
+  })))
+})
+
+test('a Redgum scan that comes back as Heavy Duty Solvent is filed as Hard Surface Redgum', async () => {
+  // Invoice 00009511: the scanner read "Hard Surface Cleaner 5L" and its alias list turned it into Heavy Duty Solvent.
+  scan.mockResolvedValue({ ...SCANNED, client_name: 'Redgum Facility Services Pty Ltd', lines: [{ name: 'Heavy Duty Solvent', size_code: '5L', qty: 192 }] })
+  render(<UploadOrderPage />)
+  await pickAndScan()
+  expect(await screen.findByRole('group', { name: 'line 1' })).toHaveTextContent(/Hard Surface Redgum · 5L × 192 boxes/)
+  await userEvent.click(screen.getByRole('button', { name: /create order/i }))
+  await waitFor(() => expect(create).toHaveBeenCalled())
+  expect(create.mock.calls[0][0].lines).toEqual([{ product_id: 'p3', size_code: '5L', qty: 192, empty: false }])
+})
+
+test('the scanned customer PO pre-fills its box on review and goes with the order', async () => {
+  scan.mockResolvedValue({ ...SCANNED, lines: SCANNED.lines.slice(0, 2), purchase_order: 'PO618' })
+  render(<UploadOrderPage />)
+  await pickAndScan()
+  const po = await screen.findByLabelText('customer po')
+  expect(po).toHaveValue('PO618')
+  expect(po).toHaveAttribute('maxLength', '50')
+  await userEvent.click(screen.getByRole('button', { name: /create order/i }))
+  await waitFor(() => expect(create).toHaveBeenCalledWith(expect.objectContaining({ purchaseOrder: 'PO618' })))
+})
+
+test('a scan without a PO leaves the box empty, and one can be typed in', async () => {
+  scan.mockResolvedValue({ ...SCANNED, lines: SCANNED.lines.slice(0, 2) })
+  render(<UploadOrderPage />)
+  await pickAndScan()
+  const po = await screen.findByLabelText('customer po')
+  expect(po).toHaveValue('')
+  await userEvent.type(po, 'PV311939')
+  await userEvent.click(screen.getByRole('button', { name: /create order/i }))
+  await waitFor(() => expect(create).toHaveBeenCalledWith(expect.objectContaining({ purchaseOrder: 'PV311939' })))
 })

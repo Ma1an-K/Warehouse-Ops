@@ -29,7 +29,7 @@ let orders = [
 vi.mock('../lib/orders', async (orig) => ({
   ...(await orig<typeof import('../lib/orders')>()),
   useOrders: () => ({ data: orders, isLoading: false }),
-  useOrderCounts: () => ({ data: { in_progress: 4, wrapped: 2 } }),
+  useOrderCounts: () => ({ data: { in_progress: 4, wrapped: 2, booked: 0 } }),
 }))
 vi.mock('../lib/stock', () => ({ useStock: () => ({ data: [] }) }))
 vi.mock('../lib/productColours', () => ({ useProductColours: () => () => null }))
@@ -67,11 +67,21 @@ test('products to manufacture are counted and listed, with a way through', () =>
 test('orders in progress list oldest first, with how much of each is allocated', () => {
   render(wrap(<DashboardPage />))
   expect(screen.getAllByRole('link', { name: /open orders/i })[0]).toHaveAttribute('href', '/orders')
+  // Wrapped and Booked are freight's: their cards open the Freight page.
+  for (const l of screen.getAllByRole('link', { name: /open freight/i })) expect(l).toHaveAttribute('href', '/freight')
   expect(screen.getByText('Kingsmere Supply Partners')).toBeInTheDocument()      // oldest first
   expect(screen.getByText('Woolies')).toBeInTheDocument()
   expect(screen.getByText('Bunnings')).toBeInTheDocument()
   expect(screen.getByText('Metro')).toBeInTheDocument()      // five fit now
   expect(screen.getByText('0/2')).toBeInTheDocument()        // Kingsmere Supply Partners: neither line filled
+})
+
+test('each waiting order links through to itself on the Orders page', () => {
+  render(wrap(<DashboardPage />))
+  // Named by customer and invoice, since the row shows both.
+  const row = screen.getByRole('link', { name: /Kingsmere/ })
+  expect(row).toHaveAttribute('href', '/orders?order=o1')
+  expect(screen.getByRole('link', { name: /Metro/ })).toHaveAttribute('href', '/orders?order=o4')
 })
 
 test("Made today totals the day's manufacturing", async () => {

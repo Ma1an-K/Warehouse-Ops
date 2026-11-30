@@ -9,7 +9,7 @@ vi.mock('../lib/payweek', async (orig) => ({
 
 const week = [
   { work_date: '2026-07-23', time_in: '07:00:00', time_out: '14:30:00', total_hours: 7.5 },
-  { work_date: '2026-07-25', time_in: '09:00:00', time_out: '13:00:00', total_hours: 4 },
+  { work_date: '2026-07-25', time_in: '09:00:00', time_out: '13:00:00', total_hours: 4, notes: 'Half day - appointment' },
 ]
 vi.mock('../lib/shifts', () => ({
   useMyShifts: (from: string) => ({
@@ -56,4 +56,9 @@ test('Log hours opens the dialog on today', async () => {
   render(<ShiftsPage />)
   await userEvent.click(screen.getByRole('button', { name: /^log hours$/i }))
   expect(screen.getByRole('dialog')).toHaveTextContent('dialog for 2026-07-29')
+})
+
+test('a worker sees the note they logged, so they can correct it', () => {
+  render(<ShiftsPage />)
+  expect(screen.getByText('Half day - appointment')).toBeInTheDocument()
 })

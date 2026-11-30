@@ -52,3 +52,20 @@ export function matchProduct(scanned: string, products: { id: string; name: stri
   if (winners.length !== 1) return ''
   return winners[0].id
 }
+
+/**
+ * Some clients get their own version of a standard product, but the scanner's
+ * knowledge base resolves their invoice wording to the standard name — its alias
+ * list even files "Redgum Hard Surface Cleaner" under Heavy Duty Solvent. n8n renames
+ * Neutral Floor Wash → Redgum Floor for Redgum and nothing else, so the app does the whole
+ * mapping here, before matching. Keyed on a word in the client name, as n8n is.
+ */
+const CLIENT_PRODUCTS: { client: string; names: Record<string, string> }[] = [
+  { client: 'redgum', names: { 'heavy duty solvent': 'Hard Surface Redgum', 'neutral floor wash': 'Redgum Floor' } },
+]
+
+export function clientProductName(client: string, scanned: string): string {
+  const clientTokens = new Set(tokens(client))
+  const rule = CLIENT_PRODUCTS.find((r) => clientTokens.has(r.client))
+  return rule?.names[normalise(scanned)] ?? scanned
+}

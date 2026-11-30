@@ -14,8 +14,12 @@
  *   2. MANUFACTURING fills whole orders or none. A part-filled pallet cannot
  *      ship, so half-filling two orders strands both.
  */
-import type { DemoDb, MovementReason, Role, Rpc } from './types'
+import type { DemoDb, MovementReason, Role, Rpc, ShipTo } from './types'
+import { freightRpc } from './freight'
+import { stockCheckRpc } from './stockCheck'
 import { melbourneToday } from './seed'
+import { autoBook, palletRows, putPallets, recordShipment, unbook } from './freight'
+import type { Pallet } from './types'
 
 let seq = 0
 const nid = (p: string) => `${p}-x${(++seq).toString(36)}`
@@ -43,6 +47,8 @@ type CreateOrderArgs = {
   p_allocate: boolean
   p_lines: NewLine[]
   p_notes: string | null
+  p_ship_to?: unknown
+  p_purchase_order?: string | null
 }
 type EditOrderArgs = {
   p_order: string
@@ -50,6 +56,8 @@ type EditOrderArgs = {
   p_invoice: string | null
   p_lines: EditLine[]
   p_notes: string | null
+  p_ship_to?: unknown
+  p_purchase_order?: string | null
 }
 type ManufactureArgs = { p_product: string; p_size: string; p_qty: number; p_order_ids: string[] }
 type StockArgs = { p_product: string; p_size: string; p_new_qty: number; p_expected_qty: number }
@@ -60,6 +68,23 @@ type ProductArgs = {
   p_add_sizes: string[]
   p_remove_sizes: string[]
 }
+
+/** _clean_ship_to: trimmed and capped, or null when there is no suburb or postcode. */
+export function cleanShipTo(p: unknown): ShipTo | null {
+  if (!p || typeof p !== 'object' || Array.isArray(p)) return null
+  const o = p as Record<string, unknown>
+  const t = (k: string, max: number) => (typeof o[k] === 'string' ? (o[k] as string).trim().slice(0, max) : '')
+  const s = { name: t('name', 200), street: t('street', 200), suburb: t('suburb', 100), state: t('state', 10), postcode: t('postcode', 10) }
+  return s.suburb === '' && s.postcode === '' ? null : s
+}
+/** _clean_po */
+export const cleanPo = (p: unknown): string | null => (typeof p === 'string' ? p.trim().slice(0, 50) : '') || null
+
+/** Fresh order columns beyond the ones a new order sets itself. */
+export const ORDER_DEFAULTS = {
+  wrapped_at: null, wrapped_by: null, sent_at: null, no_pallet: false, booked_at: null,
+  freight_company: null, carrier: null, booked_via: null, auto_book_off: false,
+} as const
 
 const key = (pid: string, size: string) => `${pid}|${size}`
 const onHand = (db: DemoDb, pid: string, size: string) => db.stock.get(key(pid, size)) ?? 0
@@ -110,7 +135,8 @@ function createOrder(ctx: Ctx, a: CreateOrderArgs): Rpc {
     invoice_number: (a.p_invoice ?? '').trim() || null,
     status: 'in_progress', allocate_on: Boolean(a.p_allocate),
     notes: (a.p_notes ?? '').trim() || null,
-    created_at: new Date().toISOString(), wrapped_at: null, sent_at: null,
+    created_at: new Date().toISOString(), ...ORDER_DEFAULTS,
+    ship_to: cleanShipTo(a.p_ship_to), purchase_order: cleanPo(a.p_purchase_order),
   })
 
   for (const l of a.p_lines) {
@@ -206,6 +232,9 @@ function editOrder(ctx: Ctx, a: EditOrderArgs): Rpc {
   order.customer_name = customer
   order.invoice_number = (a.p_invoice ?? '').trim() || null
   order.notes = (a.p_notes ?? '').trim() || null
+  // Not sent leaves it as it was; sent is the new value, blank included.
+  if (a.p_ship_to != null) order.ship_to = cleanShipTo(a.p_ship_to)
+  if (a.p_purchase_order != null) order.purchase_order = cleanPo(a.p_purchase_order)
   return ok({ shortfalls })
 }
 
@@ -232,11 +261,17 @@ function reconcilePlan(db: DemoDb, orderId: string) {
   }
 }
 
-function wrapOrder(ctx: Ctx, a: { p_order: string }): Rpc {
+function wrapOrder(ctx: Ctx, a: { p_order: string; p_no_pallet?: boolean; p_pallets?: unknown }): Rpc {
   const { db } = ctx
   const order = db.orders.find((o) => o.id === a.p_order)
   if (!order) return fail('NOT_FOUND')
   if (order.status !== 'in_progress') return fail('BAD_STATE')
+  const noPallet = Boolean(a.p_no_pallet)
+  let rows: Pallet[] | null = null
+  if (a.p_pallets != null) {
+    rows = palletRows(a.p_pallets)
+    if (rows === null || (noPallet && rows.length > 0)) return fail('BAD_PALLET')
+  }
 
   for (const l of db.lines.filter((x) => x.order_id === order.id && x.qty_allocated < x.qty_needed)) {
     let gap = l.qty_needed - l.qty_allocated
@@ -254,7 +289,7 @@ function wrapOrder(ctx: Ctx, a: { p_order: string }): Rpc {
       db.manufacturing.push({
         id: nid('mfg'), company: 'KC', made_on: melbourneToday(),
         product_id: l.product_id, size_code: l.size_code, quantity: gap,
-        source: 'wrap_inferred', actor: ctx.actorId,
+        source: 'wrap_inferred', actor: ctx.actorId, created_at: new Date().toISOString(),
       })
       l.qty_allocated = l.qty_needed
     }
@@ -262,15 +297,27 @@ function wrapOrder(ctx: Ctx, a: { p_order: string }): Rpc {
 
   order.status = 'wrapped'
   order.wrapped_at = new Date().toISOString()
+  order.wrapped_by = ctx.actorId
+  order.no_pallet = noPallet
+  if (rows !== null && !noPallet) {
+    if (rows.length > 0) putPallets(db, order.id, rows)
+    else { const f = db.freight.find((x) => x.order_id === order.id); if (f) f.pallets = [] }
+  }
+  autoBook(db, order)
   return ok()
 }
 
-function unwrapOrder(ctx: Ctx, a: { p_order: string }): Rpc {
+function unwrapOrder(ctx: Ctx, a: { p_order: string; p_booked?: boolean }): Rpc {
   const order = ctx.db.orders.find((o) => o.id === a.p_order)
   if (!order) return fail('NOT_FOUND')
+  if (order.status === 'booked') {
+    if (!a.p_booked) return fail('BOOKED')
+    return unbook(ctx, order.id, 'in_progress')
+  }
   if (order.status !== 'wrapped') return fail('BAD_STATE')
   order.status = 'in_progress'
   order.wrapped_at = null
+  order.wrapped_by = null
   return ok()
 }
 
@@ -278,15 +325,23 @@ function sendOrder(ctx: Ctx, a: { p_order: string }): Rpc {
   const { db } = ctx
   const order = db.orders.find((o) => o.id === a.p_order)
   if (!order) return fail('NOT_FOUND')
-  if (order.status !== 'wrapped') return fail('BAD_STATE')
+  if (order.status !== 'booked') return fail('BAD_STATE')
+  order.sent_at = new Date().toISOString()
+  sendOut(db, order)
+  return ok()
+}
 
+/** _archive_order + _record_shipment + the delete: what every way of sending an order out ends with. */
+export function sendOut(db: DemoDb, order: DemoDb['orders'][number], consignment: string | null = null) {
+  recordShipment(db, order, consignment)
   // Sending moves the order to the archive and out of the working set, so the
   // Orders page stays a list of work on the floor.
   const mine = db.lines.filter((l) => l.order_id === order.id)
   db.archive.push({
     id: nid('arc'), source_id: order.id, customer_name: order.customer_name,
     invoice_number: order.invoice_number, notes: order.notes,
-    ordered_on: order.created_at.slice(0, 10), sent_at: new Date().toISOString(), origin: 'app',
+    ordered_on: order.created_at.slice(0, 10), sent_at: order.sent_at ?? new Date().toISOString(), origin: 'app',
+    purchase_order: order.purchase_order,
     lines: mine.map((l) => ({
       product_id: l.product_id,
       product_name: db.products.find((p) => p.id === l.product_id)?.name ?? '',
@@ -295,7 +350,6 @@ function sendOrder(ctx: Ctx, a: { p_order: string }): Rpc {
   })
   db.lines = db.lines.filter((l) => l.order_id !== order.id)
   db.orders.splice(db.orders.indexOf(order), 1)
-  return ok()
 }
 
 function deleteOrder(ctx: Ctx, a: { p_order: string }): Rpc {
@@ -308,6 +362,8 @@ function deleteOrder(ctx: Ctx, a: { p_order: string }): Rpc {
     if (!l.is_empty && l.qty_allocated > 0) move(db, l.product_id, l.size_code, l.qty_allocated, 'delete', order.id, ctx.actorId)
   }
   db.lines = db.lines.filter((l) => l.order_id !== order.id)
+  db.freight = db.freight.filter((f) => f.order_id !== order.id)
+  db.rebookWarnings = db.rebookWarnings.filter((w) => w.order_id !== order.id)
   db.orders.splice(db.orders.indexOf(order), 1)
   return ok()
 }
@@ -331,7 +387,7 @@ function allocateFromStock(ctx: Ctx, a: { p_order: string; p_product: string; p_
 
 // -------------------------------------------------------------- manufacturing
 
-function recordManufacture(ctx: Ctx, a: ManufactureArgs): Rpc {
+export function recordManufacture(ctx: Ctx, a: ManufactureArgs): Rpc {
   const { db } = ctx
   if (!a.p_qty || a.p_qty <= 0) return fail('BAD_QTY')
   if (!sellable(db, a.p_product, a.p_size)) return fail('BAD_PRODUCT')
@@ -364,7 +420,7 @@ function recordManufacture(ctx: Ctx, a: ManufactureArgs): Rpc {
   db.manufacturing.push({
     id: nid('mfg'), company: 'KC', made_on: melbourneToday(),
     product_id: a.p_product, size_code: a.p_size, quantity: a.p_qty,
-    source: 'manual', actor: ctx.actorId,
+    source: 'manual', actor: ctx.actorId, created_at: new Date().toISOString(),
   })
 
   let allocated = 0
@@ -391,20 +447,43 @@ function recordEmManufacture(ctx: Ctx, a: { p_product: string; p_qty: number }):
   db.manufacturing.push({
     id: nid('mfg'), company: 'KH', made_on: melbourneToday(),
     product_id: a.p_product, size_code: null, quantity: a.p_qty, source: 'manual', actor: ctx.actorId,
+    created_at: new Date().toISOString(),
   })
   return ok()
 }
 
+/**
+ * Correcting or deleting a recorded run (_amend_manufacture). The shelf moves by
+ * the difference, so it must still have the boxes being taken back; runs a wrap
+ * inferred belong to that order and stay put.
+ */
+function amendManufacture(ctx: Ctx, recordId: string, qty: number): Rpc {
+  const { db } = ctx
+  if (qty == null || qty < 0) return fail('BAD_QTY')
+  const rec = db.manufacturing.find((m) => m.id === recordId)
+  if (!rec) return fail('NOT_FOUND')
+  if (rec.source !== 'manual') return fail('FROM_WRAP')
+  const delta = qty - rec.quantity
+  if (delta !== 0 && rec.size_code) {
+    const current = onHand(db, rec.product_id, rec.size_code)
+    if (current + delta < 0) return fail('STOCK_SHORT', { detail: String(current) })
+    move(db, rec.product_id, rec.size_code, delta, 'correction', null, ctx.actorId)
+  }
+  if (qty === 0) db.manufacturing.splice(db.manufacturing.indexOf(rec), 1)
+  else rec.quantity = qty
+  return ok({ stock_delta: delta })
+}
+
 // ---------------------------------------------------------------------- stock
 
-function setStockQuantity(ctx: Ctx, a: StockArgs): Rpc {
+export function setStockQuantity(ctx: Ctx, a: StockArgs): Rpc {
   const { db } = ctx
   if (a.p_new_qty < 0) return fail('NEGATIVE')
   if (!sellable(db, a.p_product, a.p_size)) return fail('BAD_TARGET')
   const current = onHand(db, a.p_product, a.p_size)
   // Optimistic concurrency, exactly as the real function does it.
   if (a.p_expected_qty !== null && a.p_expected_qty !== undefined && current !== a.p_expected_qty) {
-    return fail('STOCK_CHANGED', { current })
+    return fail('STOCK_CHANGED', { current, detail: String(current) })
   }
   const delta = a.p_new_qty - current
   if (delta !== 0) move(db, a.p_product, a.p_size, delta, 'manual', null, ctx.actorId)
@@ -428,7 +507,7 @@ function adminListUsers(ctx: Ctx): Rpc | unknown {
   if (!isAdmin(ctx)) return fail('FORBIDDEN')
   return ctx.db.users.map((u) => ({
     id: u.id, name: u.name, role: u.role, active: u.active,
-    pin: u.pin, can_log_in: u.active,
+    pin: u.pin, can_log_in: u.active, wrapped_alerts: u.wrapped_alerts,
   }))
 }
 
@@ -479,7 +558,7 @@ function adminCreateUser(ctx: Ctx, a: { name: string; pin: string; role: Role })
 
   db.users.push({
     id: nid('usr'), name, role: a.role, active: true, pin: a.pin,
-    show_in_timesheets: true, created_at: new Date().toISOString(),
+    show_in_timesheets: true, wrapped_alerts: false, created_at: new Date().toISOString(),
   })
   return ok()
 }
@@ -490,6 +569,26 @@ function adminSetTimesheetVisibility(ctx: Ctx, a: { p_user: string; p_show: bool
   if (!target) return fail('NOT_FOUND')
   target.show_in_timesheets = a.p_show
   return ok()
+}
+
+// These three raise rather than answer, as their SQL does.
+function adminSetActive(ctx: Ctx, a: { p_user: string }, active: boolean): null {
+  if (!isAdmin(ctx)) throw new Error('FORBIDDEN')
+  const target = ctx.db.users.find((u) => u.id === a.p_user)
+  if (!target) return null
+  if (!active) {
+    if ((target.role === 'admin' || target.role === 'owner') && !isOwner(ctx)) throw new Error('FORBIDDEN')
+    if (target.role === 'owner' && ctx.db.users.filter((u) => u.active && u.role === 'owner').length <= 1) throw new Error('LAST_OWNER')
+  }
+  target.active = active
+  return null
+}
+
+function adminSetWrappedAlerts(ctx: Ctx, a: { p_user: string; p_on: boolean }): null {
+  if (!isAdmin(ctx)) throw new Error('FORBIDDEN')
+  const target = ctx.db.users.find((u) => u.id === a.p_user)
+  if (target) target.wrapped_alerts = Boolean(a.p_on)
+  return null
 }
 
 // ------------------------------------------------------------------- products
@@ -586,6 +685,18 @@ export function callRpc(ctx: Ctx, name: string, args: Record<string, unknown>): 
     case 'admin_create_product': return adminCreateProduct(ctx, a)
     case 'admin_update_product': return adminUpdateProduct(ctx, a)
     case 'admin_delete_product': return adminDeleteProduct(ctx, a)
-    default: throw new Error(`demo: no such rpc "${name}"`)
+    case 'edit_manufacture': {
+      const { p_record, p_qty } = args as { p_record: string; p_qty: number }
+      return (p_qty == null || p_qty <= 0) ? fail('BAD_QTY') : amendManufacture(ctx, p_record, p_qty)
+    }
+    case 'delete_manufacture': return amendManufacture(ctx, (args as { p_record: string }).p_record, 0)
+    case 'admin_deactivate_user': return adminSetActive(ctx, a, false)
+    case 'admin_reactivate_user': return adminSetActive(ctx, a, true)
+    case 'admin_set_wrapped_alerts': return adminSetWrappedAlerts(ctx, a)
+    default: {
+      const r = freightRpc(ctx, name, a) ?? stockCheckRpc(ctx, name, a)
+      if (r === undefined) throw new Error(`demo: no such rpc "${name}"`)
+      return r
+    }
   }
 }

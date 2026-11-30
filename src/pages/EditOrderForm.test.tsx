@@ -25,7 +25,7 @@ vi.mock('../lib/products', () => ({
 
 const order: Order = {
   id: 'o1', customer_name: 'Kingsmere Supply Partners', invoice_number: 'INV-1', notes: null, created_at: '2026-01-01T00:00:00Z',
-  status: 'in_progress', allocate_on: true, weight_kg: 0,
+  status: 'in_progress', allocate_on: true, no_pallet: false, weight_kg: 0, freight: null, ship_to: null, purchase_order: null, freight_company: null, carrier: null, booked_via: null, rebook_warning: null,
   lines: [
     { product_id: 'p1', product_name: 'Floor', size_code: '5L', qty_needed: 12, qty_allocated: 2, box_weight_kg: 15, is_empty: false },
     { product_id: 'p2', product_name: 'Glass', size_code: '1L', qty_needed: 4, qty_allocated: 4, box_weight_kg: 9, is_empty: false },
@@ -43,6 +43,8 @@ test('opens pre-filled and saving untouched sends current values', async () => {
   await userEvent.click(screen.getByRole('button', { name: /save changes/i }))
   await waitFor(() => expect(edit).toHaveBeenCalledWith({
     orderId: 'o1', customer: 'Kingsmere Supply Partners', invoice: 'INV-1', notes: null,
+    shipTo: { name: '', street: '', suburb: '', state: '', postcode: '' },
+    purchaseOrder: '',
     lines: [
       { product_id: 'p1', size_code: '5L', qty_needed: 12, qty_allocated: 2, is_empty: false },
       { product_id: 'p2', size_code: '1L', qty_needed: 4, qty_allocated: 4, is_empty: false },
@@ -262,4 +264,29 @@ test('the header offers a way back out of the order', async () => {
   render(wrap(<EditOrderForm order={order} onDone={onDone} />))
   await userEvent.click(screen.getByRole('button', { name: /back to orders/i }))
   expect(onDone).toHaveBeenCalled()
+})
+
+test('the delivery address opens filled in and a correction is saved', async () => {
+  const shipTo = { name: 'Ellery & Sons Pty Ltd', street: '12 Lantern St', suburb: 'Lantern', state: 'NSW', postcode: '2165' }
+  render(wrap(<EditOrderForm order={{ ...order, ship_to: shipTo }} onDone={() => {}} />))
+  expect(screen.getByLabelText('ship to street')).toHaveValue('12 Lantern St')
+  const postcode = screen.getByLabelText('ship to postcode')
+  await userEvent.clear(postcode)
+  await userEvent.type(postcode, '2166')
+  await userEvent.click(screen.getByRole('button', { name: /save changes/i }))
+  await waitFor(() => expect(edit).toHaveBeenCalledWith(expect.objectContaining({ shipTo: { ...shipTo, postcode: '2166' } })))
+})
+
+test('the customer PO opens filled in; untouched it is sent as it is, cleared it is sent blank', async () => {
+  render(wrap(<EditOrderForm order={{ ...order, purchase_order: 'PO618' }} onDone={() => {}} />))
+  const po = screen.getByLabelText('customer po')
+  expect(po).toHaveValue('PO618')
+  expect(po).toHaveAttribute('maxLength', '50')
+
+  await userEvent.click(screen.getByRole('button', { name: /save changes/i }))
+  await waitFor(() => expect(edit).toHaveBeenCalledWith(expect.objectContaining({ purchaseOrder: 'PO618' })))
+
+  await userEvent.clear(po)
+  await userEvent.click(screen.getByRole('button', { name: /save changes/i }))
+  await waitFor(() => expect(edit).toHaveBeenLastCalledWith(expect.objectContaining({ purchaseOrder: '' })))
 })

@@ -1,47 +1,19 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import {
-  BarChart3, Beaker, Clock, Factory, Home, Package, Settings as SettingsIcon,
-  ShoppingCart, Sparkles, TrendingUp, Upload, Users, LogOut, type LucideIcon,
-} from 'lucide-react'
+import { Settings as SettingsIcon, LogOut } from 'lucide-react'
 import { useAuth } from '../auth/useAuth'
 import { AppRoutes } from './routes'
-
-type Item = { to: string; label: string; icon: LucideIcon; adminOnly?: boolean }
-type Group = { heading: string; items: Item[] }
-
-/**
- * Grouping is what makes the naming legible. "To make", "Make" and "Made" sat
- * beside each other in a flat bar and nobody could tell them apart; under a
- * heading they explain themselves.
- */
-const GROUPS: Group[] = [
-  { heading: 'Today', items: [{ to: '/', label: 'Dashboard', icon: Home }] },
-  { heading: 'Orders', items: [
-    { to: '/orders', label: 'Orders', icon: Package },
-    { to: '/upload', label: 'Scan an order', icon: Upload },
-  ] },
-  { heading: 'Manufacturing', items: [
-    { to: '/to-manufacture', label: 'To manufacture', icon: Beaker },
-    { to: '/manufacturing', label: 'Record manufacturing', icon: Factory },
-  ] },
-  { heading: 'Warehouse', items: [
-    { to: '/stock', label: 'Live stock', icon: BarChart3 },
-    { to: '/shifts', label: 'Shifts', icon: Clock },
-    { to: '/kestrel-home', label: 'Kestrel Home', icon: Sparkles },
-  ] },
-  { heading: 'Office', items: [
-    { to: '/reports', label: 'Reports', icon: TrendingUp, adminOnly: true },
-    { to: '/sales', label: 'Sales', icon: ShoppingCart, adminOnly: true },
-    { to: '/admin', label: 'Admin settings', icon: Users, adminOnly: true },
-  ] },
-]
+import { GROUPS } from './nav'
+import { WrappedAlerts } from './WrappedAlerts'
+import { useWrappedCount } from '../lib/wrappedAlerts'
 
 export function Shell() {
   const { user, role, logout } = useAuth()
   const isAdmin = role === 'admin' || role === 'owner'
   const { pathname } = useLocation()
   const [open, setOpen] = useState(false)
+  // Wrapped Orders waiting for freight, beside the Freight menu item.
+  const counts: Record<string, { n: number; what: string }> = { '/freight': { n: useWrappedCount(), what: 'wrapped' } }
 
   // A tap that navigates should also dismiss the drawer, or the destination sits
   // hidden behind it on a phone.
@@ -63,11 +35,19 @@ export function Shell() {
           <p className="nav-heading">{g.heading}</p>
           <ul>
             {g.items.map((i) => {
-              const active = i.to === '/' ? pathname === '/' : pathname.startsWith(i.to)
+              // Matched on path segments, not characters: a plain startsWith would
+              // light "Record manufacturing" up on /manufacturing-log as well.
+              const active = i.to === '/'
+                ? pathname === '/'
+                : pathname === i.to || pathname.startsWith(`${i.to}/`)
+              const count = counts[i.to]
+              const shown = count && count.n > 0 ? count : null
               return (
                 <li key={i.to}>
-                  <Link to={i.to} aria-current={active ? 'page' : undefined} className="nav-link">
+                  <Link to={i.to} aria-current={active ? 'page' : undefined} className="nav-link"
+                    aria-label={shown ? `${i.label}, ${shown.n} ${shown.what}` : undefined}>
                     <i.icon size={17} aria-hidden="true" />{i.label}
+                    {shown && <span className="nav-count" aria-hidden="true">{shown.n}</span>}
                   </Link>
                 </li>
               )
@@ -121,6 +101,7 @@ export function Shell() {
         <main className="mx-auto w-full max-w-5xl flex-1 pb-[env(safe-area-inset-bottom)] pt-[var(--app-header-h)]">
           <AppRoutes />
         </main>
+        <WrappedAlerts />
       </div>
     </div>
   )

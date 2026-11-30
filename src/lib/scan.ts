@@ -1,9 +1,18 @@
 import { useMutation } from '@tanstack/react-query'
 import { useAuth } from '../auth/useAuth'
 import { supabase } from './supabase'
+import { parseShipTo, type ShipTo } from './shipTo'
 
 export type ScannedLine = { name: string; size_code: string; qty: number }
-export type ScannedOrder = { client_name: string; invoice_no: string; notes: string; lines: ScannedLine[] }
+export type ScannedOrder = {
+  client_name: string
+  invoice_no: string
+  notes: string
+  lines: ScannedLine[]
+  ship_to: ShipTo | null
+  /** The invoice's "Purchase Order No.", trimmed; '' when the scan did not read one. */
+  purchase_order: string
+}
 
 export type ScanErrorCode = 'NOT_CONFIGURED' | 'NETWORK' | 'BAD_RESPONSE' | 'HTTP' | 'UNSUPPORTED_IMAGE'
 
@@ -29,6 +38,18 @@ export class ScanError extends Error {
 
 const str = (v: unknown) => (typeof v === 'string' ? v : '')
 
+/** Same cap as the database (_clean_po in 0064). */
+export const PURCHASE_ORDER_MAX = 50
+
+/**
+ * The scan prompt writes "None" when the PO box is blank. Anything that is not
+ * a usable string is no PO rather than a failed scan.
+ */
+function parsePurchaseOrder(v: unknown): string {
+  const po = str(v).trim()
+  return po.toLowerCase() === 'none' ? '' : po.slice(0, PURCHASE_ORDER_MAX)
+}
+
 /**
  * The scanner response is external and un-versioned, so every field is checked
  * before use — rendering `undefined` into the review form would be worse than
@@ -44,7 +65,9 @@ export function parseScanResponse(body: unknown): ScannedOrder {
   const root = unwrapped as { output?: unknown; product_array?: unknown }
   const out = root?.output ?? (root?.product_array !== undefined ? root : undefined)
   if (!out || typeof out !== 'object') throw new ScanError('BAD_RESPONSE')
-  const o = out as { client_name?: unknown; invoice_no?: unknown; notes?: unknown; product_array?: unknown }
+  const o = out as {
+    client_name?: unknown; invoice_no?: unknown; notes?: unknown; product_array?: unknown; ship_to?: unknown; purchase_order?: unknown
+  }
   if (!Array.isArray(o.product_array)) throw new ScanError('BAD_RESPONSE')
 
   const lines: ScannedLine[] = o.product_array.map((entry) => {
@@ -56,7 +79,12 @@ export function parseScanResponse(body: unknown): ScannedOrder {
     return { name: name.trim(), size_code: size.trim(), qty }
   })
 
-  return { client_name: str(o.client_name), invoice_no: str(o.invoice_no), notes: str(o.notes), lines }
+  // The address and the PO are bonuses: a workflow that does not send them, or
+  // sends them unreadable, still yields an order.
+  return {
+    client_name: str(o.client_name), invoice_no: str(o.invoice_no), notes: str(o.notes), lines,
+    ship_to: parseShipTo(o.ship_to), purchase_order: parsePurchaseOrder(o.purchase_order),
+  }
 }
 
 /**

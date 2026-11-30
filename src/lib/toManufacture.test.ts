@@ -7,7 +7,7 @@ const line = (product_id: string, product_name: string, size_code: string, neede
 
 const order = (id: string, customer: string, created_at: string, lines: ReturnType<typeof line>[]): Order => ({
   id, customer_name: customer, invoice_number: `INV-${id}`, notes: null, created_at,
-  status: 'in_progress', allocate_on: true, weight_kg: 0, lines,
+  status: 'in_progress', allocate_on: true, no_pallet: false, weight_kg: 0, lines, freight: null, ship_to: null, purchase_order: null, freight_company: null, carrier: null, booked_via: null, rebook_warning: null,
 })
 
 const stock = (product_id: string, size_code: string, quantity: number): StockRow =>

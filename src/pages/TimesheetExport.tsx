@@ -159,6 +159,7 @@ export function TimesheetExport() {
               <th className="cell-num">Time in</th>
               <th className="cell-num">Time out</th>
               <th className="cell-num">Total_hours</th>
+              <th className="px-2 py-1">Notes</th>
             </tr>
           </thead>
           <tbody>
@@ -171,6 +172,7 @@ export function TimesheetExport() {
                   <td className="cell-num">{hhmm(s?.time_in ?? null)}</td>
                   <td className="cell-num">{hhmm(s?.time_out ?? null)}</td>
                   <td className="cell-num">{s?.total_hours ?? ''}</td>
+                  <td className="px-2 py-1">{s?.notes ?? ''}</td>
                 </tr>
               )
             })}
@@ -179,6 +181,7 @@ export function TimesheetExport() {
               <td aria-label="week total" className="border border-[var(--line-strong)] px-2 py-1 text-right">
                 Week total: {weekTotal}
               </td>
+              <td />
             </tr>
           </tbody>
         </table>

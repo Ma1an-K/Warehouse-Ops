@@ -16,7 +16,8 @@ export function ReportsPage() {
 
   return (
     <div className="pb-8">
-      <div className="page-head space-y-2">
+      {/* The printed sheet carries its own title, so the app's header stays off it. */}
+      <div className="no-print page-head space-y-2">
         <h1 className="page-title">Reports</h1>
         <div className="flex gap-2">
           {pill('manufacturing', 'Manufacturing')}

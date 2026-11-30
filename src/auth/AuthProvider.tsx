@@ -21,7 +21,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
    */
   const loadUser = useCallback(async (session: { user: { id: string } } | null) => {
     try {
-      if (!session) { signedOut(); return }
+      // Startup runs two races at once — getSession(), and the INITIAL_SESSION
+      // the subscription emits — and either can answer "no session" *after* the
+      // PIN has already been accepted. Applying that stale answer signed the
+      // user straight back out, the pad reappeared, and the PIN had to be typed
+      // a second time. Only an explicit sign-out clears a user we already have.
+      if (!session) { if (!userRef.current) signedOut(); return }
 
       const { data: u, error } = await supabase.from('users')
         .select('id, name, role').eq('auth_user_id', session.user.id).single()
@@ -49,8 +54,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // returns — a deadlock, and status never leaves 'loading'. The callback is
     // given the session, so use that and never call back into auth from here.
     // The setTimeout releases the lock before anything else runs.
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
-      setTimeout(() => { if (live) void loadUser(session) }, 0)
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+      setTimeout(() => {
+        if (!live) return
+        // The one null session that means what it says: a real sign-out, or a
+        // refresh token the server has stopped honouring.
+        if (event === 'SIGNED_OUT') { signedOut(); return }
+        void loadUser(session)
+      }, 0)
     })
 
     // The first read is outside the callback, so getSession is safe here — but
@@ -63,7 +74,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       .catch(() => { if (live) void loadUser(null) })
 
     return () => { live = false; sub.subscription.unsubscribe() }
-  }, [loadUser])
+  }, [loadUser, signedOut])
 
   const loginWithPin = useCallback(async (pin: string) => {
     // Stands in for the login Edge Function. Same contract, no network.

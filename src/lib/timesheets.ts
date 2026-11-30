@@ -6,11 +6,12 @@ import { supabase } from './supabase'
 export type ShiftRow = {
   user_id: string; user_name: string; work_date: string
   time_in: string | null; time_out: string | null; total_hours: number | null
+  notes: string | null
 }
 
 type RawShift = {
   user_id: string; work_date: string; time_in: string | null; time_out: string | null
-  total_hours: string | number | null; users: { name: string } | null
+  total_hours: string | number | null; notes: string | null; users: { name: string } | null
 }
 
 /**
@@ -26,7 +27,7 @@ export function useShiftsInRange(from: string, to: string) {
     queryFn: async (): Promise<ShiftRow[]> => {
       const { data, error } = await supabase
         .from('shifts')
-        .select('user_id, work_date, time_in, time_out, total_hours, users(name)')
+        .select('user_id, work_date, time_in, time_out, total_hours, notes, users(name)')
         .gte('work_date', from).lte('work_date', to)
         .order('work_date')
       if (error) throw error
@@ -34,6 +35,7 @@ export function useShiftsInRange(from: string, to: string) {
         user_id: r.user_id, user_name: r.users?.name ?? '(unknown)', work_date: r.work_date,
         time_in: r.time_in, time_out: r.time_out,
         total_hours: r.total_hours === null ? null : Number(r.total_hours),
+        notes: r.notes,
       }))
     },
   })

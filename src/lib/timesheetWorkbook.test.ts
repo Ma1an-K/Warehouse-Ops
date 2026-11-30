@@ -3,8 +3,8 @@ import type { ShiftRow, MadeDayRecord } from './timesheets'
 
 const PRODUCTS = [{ id: 'p1', name: 'Citrus Degreaser' }, { id: 'p2', name: 'Neutral Floor Wash' }]
 
-const shift = (user_id: string, user_name: string, work_date: string, time_in: string | null, time_out: string | null, total_hours: number | null): ShiftRow =>
-  ({ user_id, user_name, work_date, time_in, time_out, total_hours })
+const shift = (user_id: string, user_name: string, work_date: string, time_in: string | null, time_out: string | null, total_hours: number | null, notes: string | null = null): ShiftRow =>
+  ({ user_id, user_name, work_date, time_in, time_out, total_hours, notes })
 
 const made = (made_on: string, product_id: string, size_code: string, quantity: number): MadeDayRecord =>
   ({ made_on, product_id, size_code, quantity })
@@ -158,4 +158,38 @@ test('workbook filenames follow the agreed naming', () => {
   // names with punctuation still make a usable filename
   expect(timesheetFileName('2026-07-30', "Ridgeway O'Brien")).toBe('2026-07-30 Ridgeway OBrien TimeSheet.xlsx')
   expect(timesheetFileName('2026-07-30', '///')).toBe('2026-07-30 Employee TimeSheet.xlsx')
+})
+
+test('a note travels into the employee sheet, beside the hours and before Approval', () => {
+  const sheets = buildTimesheetSheets({
+    ...ARGS,
+    shifts: [shift('u1', 'Alex', '2026-06-18', '10:30', '18:30', 8, 'Left early - dentist')],
+  })
+  const header = sheets[0].data[0] as { value: string }[]
+  expect(header.map((c) => c.value)).toEqual(
+    ['Date', 'Day', 'Time in', 'Time out', 'Total_hours', 'Notes', 'Approval'])
+
+  const thu = sheets[0].data[1] as { value?: string }[]
+  expect(thu[5].value).toBe('Left early - dentist')
+  expect(thu[6].value).toBeUndefined()          // Approval stays blank for the accountant
+})
+
+test('a day with no note leaves a bordered blank, not the string "null"', () => {
+  const sheets = buildTimesheetSheets({
+    ...ARGS,
+    shifts: [shift('u1', 'Alex', '2026-06-18', '10:30', '18:30', 8)],
+  })
+  const thu = sheets[0].data[1] as { value?: string }[]
+  expect(thu[5].value).toBeUndefined()
+})
+
+test('the week total still lands in the Total_hours column, notes or not', () => {
+  const sheets = buildTimesheetSheets({
+    ...ARGS,
+    shifts: [shift('u1', 'Alex', '2026-06-18', '10:30', '18:30', 8, 'Covered the run')],
+  })
+  const totalRow = sheets[0].data[8] as ({ value?: string } | null)[]
+  expect(totalRow[4]?.value).toBe('Week total: 8')
+  expect(totalRow[5]).toBeNull()
+  expect(totalRow[6]).toBeNull()
 })

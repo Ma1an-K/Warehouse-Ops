@@ -26,8 +26,8 @@ vi.mock('../lib/timesheets', () => ({
   useSetTimesheetVisibility: () => ({ mutate: setVisibility }),
   // the current pay week is Thu 30 Jul - Wed 5 Aug 2026
   useShiftsInRange: () => ({ data: [
-    { user_id: 'u1', user_name: 'Alex Moreau', work_date: '2026-07-30', time_in: '10:30:00', time_out: '17:30:00', total_hours: 7 },
-    { user_id: 'u2', user_name: 'Tom', work_date: '2026-08-03', time_in: '08:00:00', time_out: '16:00:00', total_hours: 8 },
+    { user_id: 'u1', user_name: 'Alex Moreau', work_date: '2026-07-30', time_in: '10:30:00', time_out: '17:30:00', total_hours: 7, notes: 'Left early - dentist' },
+    { user_id: 'u2', user_name: 'Tom', work_date: '2026-08-03', time_in: '08:00:00', time_out: '16:00:00', total_hours: 8, notes: null },
   ] }),
   useManufacturedBetween: () => ({ data: [{ made_on: '2026-07-30', product_id: 'p1', size_code: '5L', quantity: 3 }] }),
 }))
@@ -146,4 +146,14 @@ test('the manage dialog says hiding someone does not affect the export', async (
   await userEvent.click(screen.getByRole('button', { name: /timesheets/i }))
   await userEvent.click(screen.getByRole('button', { name: /manage people/i }))
   expect(screen.getByRole('dialog')).toHaveTextContent(/still includes everyone who worked/i)
+})
+
+test('a note is shown against the day it explains', async () => {
+  render(<ReportsPage />)
+  await userEvent.click(screen.getByRole('button', { name: 'Timesheets' }))
+  const row = screen.getByText('30/07/2026').closest('tr')!
+  expect(within(row).getByText('Left early - dentist')).toBeInTheDocument()
+  // a day with no note is blank, not "null"
+  const quiet = screen.getByText('31/07/2026').closest('tr')!
+  expect(quiet.textContent).not.toMatch(/null/)
 })

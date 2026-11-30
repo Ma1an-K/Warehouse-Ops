@@ -333,6 +333,22 @@
   }
   .line-card[data-unresolved='true'] { border-color: var(--warn); background: var(--warn-soft); }
 
+  /* An on/off switch: a button with role=switch, aria-checked says which. */
+  .switch {
+    position: relative; flex-shrink: 0; width: 2.75rem; height: 1.625rem; border-radius: 999px;
+    background: var(--line-strong); transition: background 120ms;
+  }
+  /* A bigger target than it looks, for a thumb. */
+  .switch::before { content: ''; position: absolute; inset: -0.5rem; }
+  .switch::after {
+    content: ''; position: absolute; top: 0.1875rem; left: 0.1875rem;
+    width: 1.25rem; height: 1.25rem; border-radius: 999px; background: #fff;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.25); transition: transform 120ms;
+  }
+  .switch[aria-checked='true'] { background: var(--accent); }
+  .switch[aria-checked='true']::after { transform: translateX(1.125rem); }
+  .switch:disabled { opacity: 0.6; }
+
   .badge {
     display: inline-flex; align-items: center; gap: 0.25rem;
     padding: 0.125rem 0.5rem; border-radius: 999px;
@@ -340,8 +356,10 @@
     text-transform: uppercase;
   }
   .badge-warn { background: var(--warn-soft); color: var(--warn); border: 1px solid var(--warn); }
+  .card[data-warn='true'] { border-color: var(--warn); }
   .badge-ok { background: var(--accent-soft); color: var(--accent-ink); border: 1px solid var(--accent-line); }
   .badge-neutral { background: var(--raised); color: var(--muted); border: 1px solid var(--line-strong); }
+  .badge-danger { background: var(--danger-soft); color: var(--danger); border: 1px solid var(--danger); }
 
   /* How much of an order is filled, told as a bar rather than a fraction to read. */
   .progress { display: block; height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; }
@@ -423,10 +441,246 @@
   }
   .nav-link:hover { background: rgb(255 255 255 / 0.1); }
   .nav-link[aria-current='page'] { background: var(--accent); color: #fff; font-weight: 500; }
+  /* A count beside a menu item: Wrapped Orders waiting, on Freight. */
+  .nav-count {
+    margin-left: auto; min-width: 1.5rem; padding: 0 0.4rem; border-radius: 999px;
+    background: var(--accent); color: #fff; text-align: center;
+    font-size: 0.75rem; font-weight: 600; line-height: 1.375rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .nav-link[aria-current='page'] .nav-count { background: #fff; color: var(--accent-ink); }
   .nav-heading {
     padding: 0 0.5rem 0.25rem;
     font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
     color: var(--nav-fg);
     color: color-mix(in srgb, var(--nav-fg) 45%, transparent);
   }
+}
+
+/* ---- paper ----
+   A printed report is a record, not a screenshot of the app. The navigation and
+   everything that only makes sense on a screen come off, and the page prints the
+   sheet built for paper — see .print-sheet below. */
+@media print {
+  nav, aside, header, .no-print { display: none !important; }
+
+  :root, .dark {
+    --ink: #10231f;
+    --paper: #ffffff; --surface: #ffffff; --raised: #ffffff;
+    --line: #c4ccc8; --line-strong: #8d9a95; --muted: #3d4b47;
+    --app-header-h: 0px;
+  }
+
+  body { background: #fff; color: var(--ink); }
+
+  /* Sticky positioning and scroll containers both truncate on paper. */
+  .page-head { position: static; border-bottom: 0; padding: 0 0 0.5rem; }
+  main { max-width: none !important; padding: 0 !important; }
+  .overflow-x-auto { overflow: visible !important; }
+
+  @page { margin: 10mm; }
+}
+
+/* ---- the printed sheet ----
+   The spreadsheet's own layout, rendered for paper: the same columns and rules
+   the xlsx carries, sized to land on a single landscape page. Everything is in
+   `em` so one font-size — computed from the row count in madeSheetLayout.ts —
+   scales the whole grid. */
+.print-sheet { display: none; }
+
+@media print {
+  .print-sheet { display: block; }
+
+  .print-sheet-title {
+    font-size: 11pt; font-weight: 600; margin-bottom: 6pt;
+  }
+
+  .print-sheet-table {
+    width: 100%; table-layout: fixed; border-collapse: collapse;
+    line-height: 1.15;
+  }
+  .print-sheet-table th, .print-sheet-table td {
+    border: 0.5pt solid #c9ced6;
+    padding: 0.25em 0.4em;
+    text-align: left;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .print-sheet-table th { font-weight: 700; }
+  .print-sheet-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+}
+
+/* ---- sales page ----
+   Additive and scoped: nothing above reads these. A chart here is grey with one
+   highlight, so the page stays inside the near-monochrome chrome and a product's
+   label colour remains the only other colour on screen. */
+:root { --sales-mark: #85948f; }   /* context bars: 3.2:1 on white, and still told apart from --accent-ink with colour-blind vision */
+.dark { --sales-mark: #667973; }
+/* One hue in four steps for "how much": each is the accent mixed further into the
+   surface it sits on, so pale means little and deep means much in the light theme,
+   and the ramp still runs away from the page in the dark one. */
+:root, .dark {
+  --sales-heat-1: color-mix(in srgb, var(--accent-ink) 25%, var(--surface));
+  --sales-heat-2: color-mix(in srgb, var(--accent-ink) 50%, var(--surface));
+  --sales-heat-3: color-mix(in srgb, var(--accent-ink) 75%, var(--surface));
+  --sales-heat-4: var(--accent-ink);
+}
+
+@layer components {
+  /* The page opens with a sentence rather than a tile. */
+  .sales-headline {
+    font-family: 'Archivo', sans-serif; font-weight: 700;
+    font-size: clamp(1.5rem, 1.05rem + 1.9vw, 2.375rem);
+    line-height: 1.08; letter-spacing: -0.025em;
+    max-width: 24ch; text-wrap: balance;
+  }
+
+  /* One ruled strip, not four cards: the figures are one statement. */
+  .sales-strip {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-top: 2px solid var(--ink); border-bottom: 1px solid var(--line);
+  }
+  .sales-strip > * { padding: 0.875rem 0.75rem 0.875rem 0; min-width: 0; }
+  .sales-strip > *:nth-child(even) { padding-left: 0.75rem; border-left: 1px solid var(--line); }
+  .sales-strip > *:nth-child(n + 3) { border-top: 1px solid var(--line); }
+  @media (min-width: 768px) {
+    .sales-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .sales-strip > * { padding: 1rem 1rem 1rem 0; }
+    .sales-strip > *:nth-child(n + 2) { padding-left: 1rem; border-left: 1px solid var(--line); }
+    .sales-strip > *:nth-child(n + 3) { border-top: 0; }
+  }
+  .sales-figure {
+    font-family: 'Archivo', sans-serif; font-weight: 700;
+    font-size: clamp(1.75rem, 1.3rem + 1.6vw, 2.5rem);
+    line-height: 1; letter-spacing: -0.03em;
+  }
+
+  .sales-up { color: var(--accent-ink); }
+  .sales-down { color: var(--warn); }
+
+  /* The plain name above each finding: what this table or chart is. */
+  .sales-name { font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-ink); margin-bottom: 0.25rem; }
+  .sales-title { font-family: 'Archivo', sans-serif; font-weight: 600; font-size: 1.0625rem; line-height: 1.25; letter-spacing: -0.01em; }
+
+  /* Horizontal bars. Where a bar is a share of a whole it sits on a faint full-width
+     track, so its length reads as part of 100%; the diverging bars have no track. */
+  .sales-track { display: block; height: 6px; border-radius: 1px; background: var(--line); }
+  .sales-bar { display: block; height: 6px; border-radius: 1px; background: var(--sales-mark); min-width: 2px; }
+  .sales-bar[data-lead='true'] { background: var(--accent-ink); }
+  .sales-bar[data-dir='up'] { background: var(--accent-ink); }
+  .sales-bar[data-dir='down'] { background: var(--warn); }
+
+  .sales-row {
+    display: block; width: 100%; text-align: left;
+    padding: 0.4375rem 0.375rem; margin: 0 -0.375rem; border-radius: 6px;
+  }
+  button.sales-row:hover { background: var(--raised); }
+  button.sales-row[aria-pressed='true'] { background: var(--accent-soft); }
+
+  /* The period: five presets in one row, and three dots for any other dates. */
+  .sales-presets { flex: 1 1 auto; width: auto; min-width: 0; }
+  @media (min-width: 640px) { .sales-presets { flex: none; } .sales-presets > button { flex: none; padding: 0 0.875rem; } }
+  .sales-more {
+    display: inline-flex; align-items: center; justify-content: center; flex: none; width: 44px; height: 44px;
+    border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface); color: var(--muted);
+  }
+  .sales-more:hover, .sales-more[aria-expanded='true'] { color: var(--ink); background: var(--raised); }
+  .sales-menu {
+    position: absolute; z-index: 30; right: 0; top: calc(100% + 6px); width: min(19rem, calc(100vw - 2rem));
+    padding: 0.875rem; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 10px;
+    box-shadow: var(--shadow);
+  }
+  /* Custom dates in force: what they are, and a way back to the default. */
+  .sales-dates {
+    display: inline-flex; max-width: 100%; align-items: stretch;
+    border: 1px solid var(--accent-line); border-radius: 999px; background: var(--accent-soft); font-size: 0.875rem;
+  }
+  .sales-dates-name { display: inline-flex; align-items: center; gap: 0.3em; min-width: 0; min-height: 36px; padding: 0 0.25rem 0 0.875rem;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sales-dates-x { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 40px; border-radius: 0 999px 999px 0; }
+  .sales-dates-x:hover { background: color-mix(in srgb, var(--accent-ink) 12%, transparent); }
+
+  /* The sticky head would eat a third of a phone screen with filters in it. */
+  @media (max-width: 767px) { .sales-head { position: static; } }
+
+  /* Four columns have to fit a phone without a sideways scroll. */
+  @media (max-width: 639px) {
+    .sales-table th, .sales-table td { padding-left: 0.4375rem; padding-right: 0.4375rem; }
+    .sales-table th { letter-spacing: 0; }
+  }
+
+  .sales-sort { display: inline-flex; align-items: center; gap: 0.25rem; font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; }
+  .sales-sort:hover { color: var(--ink); }
+
+  /* ---- variant D: sections, clients, orders ---- */
+
+  /* The second sentence of the headline: the same voice, a step down. */
+  .sales-standfirst {
+    font-family: 'Archivo', sans-serif; font-weight: 600;
+    font-size: clamp(1.0625rem, 0.95rem + 0.5vw, 1.25rem);
+    line-height: 1.3; letter-spacing: -0.01em; max-width: 46ch; text-wrap: balance;
+  }
+
+  /* A section opens with the same ink rule the figures strip does. */
+  .sales-section { border-top: 2px solid var(--ink); padding-top: 0.875rem; }
+  .sales-section-title { font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 1.375rem; line-height: 1.15; letter-spacing: -0.02em; }
+  /* A jump lands the heading under the sticky head, not behind it. */
+  .sales-anchor { scroll-margin-top: calc(var(--app-header-h, 0px) + 0.75rem); }
+  @media (min-width: 768px) {
+    .sales-anchor { scroll-margin-top: calc(var(--app-header-h, 0px) + var(--sales-head-h, 0px) + 0.75rem); }
+  }
+
+  .sales-nav { display: flex; gap: 0.25rem; }
+  .sales-nav a {
+    display: inline-flex; align-items: center; min-height: 36px; padding: 0 0.625rem; border-radius: 6px;
+    font-size: 0.875rem; font-weight: 500; color: var(--muted);
+    text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 4px;
+  }
+  .sales-nav a:hover { color: var(--ink); background: var(--raised); text-decoration-color: currentColor; }
+
+  /* A small square of a chart's own colour, beside the words that name it. */
+  .sales-key { display: inline-block; width: 0.75rem; height: 0.75rem; flex: none; border-radius: 2px; box-shadow: inset 0 0 0 1px var(--sales-heat-3); }
+
+  /* The chosen client is shown by an outline and heavier type, never by a new
+     colour: the colours on this page already mean something. */
+  .sales-client { display: inline; text-align: left; font: inherit; color: inherit; border-radius: 3px;
+    text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
+  .sales-client.sales-clip { display: block; max-width: 100%; }
+  .sales-client:hover { text-decoration-color: currentColor; }
+  .sales-client[aria-pressed='true'] { font-weight: 700; text-decoration-color: currentColor; }
+  .sales-table tr[data-selected] td { font-weight: 600; background: var(--raised); }
+  .sales-table tr[data-selected] { outline: 2px solid var(--ink); outline-offset: -2px; }
+  .sales-chip {
+    display: inline-flex; align-items: baseline; gap: 0.375rem; min-height: 32px; padding: 0.25rem 0.625rem;
+    border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface); font-size: 0.8125rem; text-align: left;
+  }
+  .sales-chip:hover { background: var(--raised); }
+  .sales-chip[aria-pressed='true'] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); font-weight: 700; }
+
+  .sales-grow { width: 100%; max-width: 0; }
+  .sales-clip { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .sales-selbar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+    display: flex; align-items: center; gap: 0.5rem;
+    padding: 0.5rem 0.75rem calc(0.5rem + env(safe-area-inset-bottom));
+    background: var(--surface); border-top: 2px solid var(--ink);
+  }
+  @media (min-width: 1024px) { .sales-selbar { left: 15rem; } }
+
+  /* Charts on the left, the chosen client beside them and always in view. Below
+     1280px there is no room for both, so the pane joins the flow and a bar at
+     the foot of the screen leads to it. */
+  .sales-clients { display: grid; gap: 1.5rem; grid-template-columns: minmax(0, 1fr); align-items: start; }
+  .sales-pane:focus-visible { outline-offset: 2px; }
+  @media (min-width: 1280px) {
+    .sales-clients { grid-template-columns: minmax(0, 1fr) 20.5rem; }
+    .sales-pane {
+      position: sticky; top: calc(var(--sales-head-h, 8rem) + 1rem);
+      max-height: calc(100vh - var(--sales-head-h, 8rem) - 2rem); overflow-y: auto;
+      scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent;
+    }
+    .sales-selbar { display: none; }
+  }
+
+  @media print { .sales-selbar, .sales-nav { display: none; } }
 }

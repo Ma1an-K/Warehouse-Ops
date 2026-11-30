@@ -5,8 +5,8 @@
  * visitor gets their own copy of the world and a refresh puts it back exactly
  * as it was — nothing anyone does here can affect anyone else.
  *
- * It implements only what the app actually calls: six tables, nineteen RPCs, a
- * little auth, and realtime as a no-op. It is not a general PostgREST
+ * It implements only what the app actually calls: a dozen tables, the RPCs in
+ * rpc.ts, freight.ts and stockCheck.ts, a little auth, and realtime as a no-op. It is not a general PostgREST
  * emulator, and it does not need to be. The column list in `.select()` is
  * ignored — each table is materialised with its embeds already attached, and
  * returning a few extra fields costs nothing because every caller maps the
@@ -14,7 +14,9 @@
  */
 import { buildWorld, DEMO_PIN } from './seed'
 import { callRpc, type Ctx } from './rpc'
+import type { RealtimeChannel } from '@supabase/supabase-js'
 import type { DemoDb } from './types'
+import { measured } from './freight'
 
 const SIZES: Record<string, { pack_size: number; box_weight_kg: number; sort_order: number }> = {
   '500ml': { pack_size: 9, box_weight_kg: 5, sort_order: 1 },
@@ -46,6 +48,8 @@ const hoursBetween = (a: string | null, b: string | null): number | null => {
   return n > 0 ? Math.round(n * 10000) / 10000 : null
 }
 
+const userName = (id: string) => db.users.find((u) => u.id === id)?.name ?? ''
+
 // --------------------------------------------------------------- table views
 // Each returns rows already shaped the way the app's queries expect, embeds
 // included.
@@ -54,7 +58,7 @@ function rowsFor(table: string): Record<string, unknown>[] {
     case 'users':
       return db.users.map((u) => ({
         id: u.id, auth_user_id: u.id, name: u.name, role: u.role, active: u.active,
-        show_in_timesheets: u.show_in_timesheets, created_at: u.created_at,
+        show_in_timesheets: u.show_in_timesheets, wrapped_alerts: u.wrapped_alerts, created_at: u.created_at,
       }))
 
     case 'products':
@@ -78,6 +82,16 @@ function rowsFor(table: string): Record<string, unknown>[] {
       return db.orders.map((o) => ({
         id: o.id, customer_name: o.customer_name, invoice_number: o.invoice_number,
         notes: o.notes, created_at: o.created_at, status: o.status, allocate_on: o.allocate_on,
+        no_pallet: o.no_pallet, ship_to: o.ship_to, purchase_order: o.purchase_order,
+        freight_company: o.freight_company, carrier: o.carrier, booked_via: o.booked_via,
+        wrapped_at: o.wrapped_at, wrapped_by: o.wrapped_by,
+        order_rebook_warnings: db.rebookWarnings.filter((w) => w.order_id === o.id).map((w) => ({
+          freight_company: w.freight_company, carrier: w.carrier, consignment: w.consignment, cleared_at: w.cleared_at,
+        })),
+        order_freight: (() => {
+          const f = db.freight.find((x) => x.order_id === o.id)
+          return f ? { ...f, measured: measured(f.pallets) } : null
+        })(),
         order_lines: db.lines.filter((l) => l.order_id === o.id).map((l) => ({
           product_id: l.product_id, size_code: l.size_code,
           qty_needed: l.qty_needed, qty_allocated: l.qty_allocated, is_empty: l.is_empty,
@@ -90,16 +104,51 @@ function rowsFor(table: string): Record<string, unknown>[] {
       return db.shifts.map((s) => ({
         id: s.id, user_id: s.user_id, work_date: s.work_date,
         time_in: s.time_in, time_out: s.time_out,
-        total_hours: hoursBetween(s.time_in, s.time_out),
+        total_hours: hoursBetween(s.time_in, s.time_out), notes: s.notes,
         users: { name: db.users.find((u) => u.id === s.user_id)?.name ?? '' },
       }))
 
     case 'manufacturing_records':
       return db.manufacturing.map((m) => ({
         id: m.id, company: m.company, made_on: m.made_on, product_id: m.product_id,
-        size_code: m.size_code, quantity: m.quantity, source: m.source, actor: m.actor,
+        size_code: m.size_code, quantity: m.quantity, source: m.source, actor: m.actor, created_at: m.created_at,
         products: { name: db.products.find((p) => p.id === m.product_id)?.name ?? '' },
+        users: m.actor ? { name: userName(m.actor) } : null,
       }))
+
+    case 'stock_checks':
+      return db.stockChecks.map((c) => ({
+        id: c.id, started_at: c.started_at, finished_at: c.finished_at, unchecked: c.unchecked,
+        started: c.started_by ? { name: userName(c.started_by) } : null,
+        finished: c.finished_by ? { name: userName(c.finished_by) } : null,
+        stock_check_items: c.items.map((i) => ({
+          ...i, products: { name: db.products.find((p) => p.id === i.product_id)?.name ?? '' },
+          users: i.checked_by ? { name: userName(i.checked_by) } : null,
+        })),
+      }))
+
+    case 'customer_freight_destinations':
+      return [...db.destinations].map(([customer_key, destination]) => ({ customer_key, destination }))
+
+    case 'order_archive':
+      return db.archive.map((a) => ({
+        id: a.id, customer_name: a.customer_name, invoice_number: a.invoice_number, ordered_on: a.ordered_on,
+        order_archive_lines: a.lines.map((l) => ({
+          product_id: l.product_id, product_name: l.product_name, size_code: l.size_code, qty_needed: l.qty_needed, is_empty: l.is_empty,
+        })),
+      }))
+
+    case 'sizes':
+      return Object.entries(SIZES).map(([code, v]) => ({ code, ...v }))
+
+    case 'freight_consignments':
+      return db.consignments.map((c) => ({
+        ...c, pending_ids: [...c.pending_ids],
+        freight_consignment_links: db.links.filter((l) => l.carrier_id === c.carrier_id).map((l) => ({ ...l })),
+      }))
+
+    case 'freight_sync_runs':
+      return db.syncRuns.map((r) => ({ ...r }))
 
     default:
       throw new Error(`demo: no such table "${table}"`)
@@ -121,12 +170,15 @@ type OneResult = { data: Row | null; error: any }
  *  thenable instead of widening the list type for everybody. */
 class SingleQuery implements PromiseLike<OneResult> {
   private inner: Query
-  constructor(inner: Query) { this.inner = inner }
+  private maybe: boolean
+  /** `maybe`: maybeSingle(), where no row is an answer (null) rather than an error. */
+  constructor(inner: Query, maybe = false) { this.inner = inner; this.maybe = maybe }
   then<A, B>(res?: ((v: OneResult) => A | PromiseLike<A>) | null,
              rej?: ((e: unknown) => B | PromiseLike<B>) | null): PromiseLike<A | B> {
     const { data, error } = this.inner.rows()
     const one: OneResult = data.length === 1
       ? { data: data[0], error: null }
+      : this.maybe && data.length === 0 ? { data: null, error: null }
       : { data: null, error: error ?? { message: 'no rows', code: 'PGRST116' } }
     return Promise.resolve(one).then(res, rej)
   }
@@ -137,6 +189,7 @@ class Query implements PromiseLike<ListResult> {
   private filters: Filter[] = []
   private sorts: { col: string; asc: boolean }[] = []
   private cap: number | null = null
+  private window: [number, number] | null = null
 
   constructor(table: string) { this.table = table }
 
@@ -146,9 +199,27 @@ class Query implements PromiseLike<ListResult> {
   in(col: string, vs: unknown[]) { this.filters.push((r) => vs.includes(r[col])); return this }
   gte(col: string, v: string) { this.filters.push((r) => String(r[col]) >= v); return this }
   lte(col: string, v: string) { this.filters.push((r) => String(r[col]) <= v); return this }
+  is(col: string, v: null) { this.filters.push((r) => (r[col] ?? null) === v); return this }
+  not(col: string, op: 'is', v: null) { void op; this.filters.push((r) => (r[col] ?? null) !== v); return this }
+  /** PostgREST's `or`, for the one shape the app sends: "col.gte.\"v\",json->>key.eq.v". */
+  or(expr: string) {
+    const parts = expr.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map((p) => {
+      const m = /^([a-z_]+)(?:->>([a-z_]+))?\.(eq|gte)\.(.*)$/.exec(p.trim())
+      if (!m) throw new Error(`demo: unsupported or() term "${p}"`)
+      const [, col, key, op, raw] = m
+      const v = raw.replace(/^"|"$/g, '')
+      return (r: Record<string, unknown>) => {
+        const x = key ? (r[col] as Record<string, unknown> | null)?.[key] : r[col]
+        return op === 'eq' ? String(x) === v : x != null && String(x) >= v
+      }
+    })
+    this.filters.push((r) => parts.some((f) => f(r)))
+    return this
+  }
+  range(from: number, to: number) { this.window = [from, to]; return this }
   limit(n: number) { this.cap = n; return this }
   single() { return new SingleQuery(this) }
-  maybeSingle() { return new SingleQuery(this) }
+  maybeSingle() { return new SingleQuery(this, true) }
   order(cols: string, opts?: { ascending?: boolean }) {
     // PostgREST accepts "a, b" in one call; the app uses both forms.
     for (const c of cols.split(',').map((s) => s.trim()).filter(Boolean)) {
@@ -167,6 +238,7 @@ class Query implements PromiseLike<ListResult> {
         return s.asc ? c : -c
       })
     }
+    if (this.window) rows = rows.slice(this.window[0], this.window[1] + 1)
     if (this.cap !== null) rows = rows.slice(0, this.cap)
     return { data: rows, error: null, count: rows.length }
   }
@@ -191,8 +263,9 @@ function upsert(table: string, values: Record<string, unknown> | Record<string, 
       return Promise.resolve({ data: null, error: { message: 'shifts_out_after_in', code: '23514' } })
     }
     const existing = db.shifts.find((s) => s.user_id === uid && s.work_date === date)
-    if (existing) { existing.time_in = timeIn; existing.time_out = timeOut }
-    else db.shifts.push({ id: `shf-x${db.shifts.length}`, user_id: uid, work_date: date, time_in: timeIn, time_out: timeOut })
+    const notes = typeof v.notes === 'string' && v.notes.trim() !== '' ? v.notes.trim() : null
+    if (existing) { existing.time_in = timeIn; existing.time_out = timeOut; existing.notes = notes }
+    else db.shifts.push({ id: `shf-x${db.shifts.length}`, user_id: uid, work_date: date, time_in: timeIn, time_out: timeOut, notes })
   }
   void opts
   return Promise.resolve({ data: null, error: null })
@@ -266,8 +339,8 @@ export const supabase = {
   // Realtime is how the production app keeps two phones in step. In the demo
   // there is only ever one visitor per world, so there is nothing to sync.
   channel: (_topic: string) => {
-    const ch = { on: () => ch, subscribe: () => ch }
-    return ch
+    const ch = { on: (..._args: unknown[]) => ch, subscribe: () => ch }
+    return ch as unknown as RealtimeChannel
   },
   removeChannel: (_ch: unknown) => Promise.resolve('ok'),
 }

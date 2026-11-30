@@ -4,6 +4,9 @@ import { useStock } from '../lib/stock'
 import { useEditOrder, type EditOrderLine, type Order, type Shortfall } from '../lib/orders'
 import { ConfirmDialog } from './ConfirmDialog'
 import { qtyClass } from '../lib/allocation'
+import { ShipToFields } from './ShipToFields'
+import { PurchaseOrderField } from './PurchaseOrderField'
+import { EMPTY_SHIP_TO, type ShipTo } from '../lib/shipTo'
 
 const MESSAGES: Record<string, string> = {
   BAD_STATE: 'This order was wrapped or sent out by someone else. The list has been refreshed.',
@@ -32,7 +35,9 @@ export function EditOrderForm({ order, onDone }: { order: Order; onDone: () => v
 
   const [customer, setCustomer] = useState(order.customer_name)
   const [invoice, setInvoice] = useState(order.invoice_number ?? '')
+  const [purchaseOrder, setPurchaseOrder] = useState(order.purchase_order ?? '')
   const [notes, setNotes] = useState(order.notes ?? '')
+  const [shipTo, setShipTo] = useState<ShipTo>(order.ship_to ?? EMPTY_SHIP_TO)
   const [rows, setRows] = useState<Row[]>(order.lines.map((l) => ({
     product_id: l.product_id, product_name: l.product_name, size_code: l.size_code,
     needed: String(l.qty_needed), allocated: String(l.qty_allocated), original: l.qty_allocated, is_empty: l.is_empty,
@@ -131,7 +136,7 @@ export function EditOrderForm({ order, onDone }: { order: Order; onDone: () => v
     })
     let r
     try {
-      r = await edit.mutateAsync({ orderId: order.id, customer, invoice: invoice || null, notes: notes || null, lines })
+      r = await edit.mutateAsync({ orderId: order.id, customer, invoice: invoice || null, notes: notes || null, lines, shipTo, purchaseOrder })
     } catch { setError('Something went wrong — try again.'); return }
     if (!r.ok) { setError(MESSAGES[r.error_code ?? ''] ?? 'Could not save the order.'); return }
     const short = (r.shortfalls ?? []) as Shortfall[]
@@ -162,10 +167,15 @@ export function EditOrderForm({ order, onDone }: { order: Order; onDone: () => v
         <label className="block"><span className="field-label">Invoice (optional)</span>
           <input aria-label="invoice" value={invoice} onChange={(e) => { setInvoice(e.target.value); setError(null) }}
             className="field num mt-1 w-full" /></label>
+        <PurchaseOrderField label="Customer PO (optional)" value={purchaseOrder}
+          onChange={(next) => { setPurchaseOrder(next); setError(null) }} />
         <label className="block"><span className="field-label">Notes (optional)</span>
           <textarea aria-label="notes" rows={2} value={notes} onChange={(e) => { setNotes(e.target.value); setError(null) }}
             className="field mt-1 w-full py-2" /></label>
       </section>
+
+      <ShipToFields value={shipTo} onChange={(next) => { setShipTo(next); setError(null) }}
+        hint="Where the order is going. Freight starts from this once the order is wrapped." />
 
       <ul className="space-y-3">
         {rows.map((r, i) => {

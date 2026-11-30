@@ -30,6 +30,17 @@ export function formatDay(date: string): string {
     .replace(',', '')
 }
 
+/**
+ * The clock time of an instant, in Melbourne — 24-hour, so an afternoon run can't
+ * be mistaken for a morning one. The stored value is a timestamptz, which the
+ * browser would otherwise render in whatever zone the laptop happens to be in.
+ */
+export function formatMelbourneTime(at: string): string {
+  return new Date(at).toLocaleTimeString('en-GB', {
+    hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Australia/Melbourne',
+  })
+}
+
 /** Decimal hours between two HH:MM times, or null if not a forward interval. */
 export function hoursBetween(timeIn: string, timeOut: string): number | null {
   const mins = (t: string) => {

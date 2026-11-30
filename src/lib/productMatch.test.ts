@@ -1,4 +1,4 @@
-import { matchProduct } from './productMatch'
+import { matchProduct, clientProductName } from './productMatch'
 
 // Shaped like the real catalogue — overlapping names, one product whose name
 // contains another's — so the drift the scanner produces is actually exercised.
@@ -73,4 +73,16 @@ test('an empty or unknown name yields no match', () => {
   expect(id('')).toBe('')
   expect(id('   ')).toBe('')
   expect(matchProduct('Heavy Duty Solvent', [])).toBe('')
+})
+
+test('Redgum orders map the scanner\'s generic names to the Redgum products', () => {
+  expect(clientProductName('Redgum Facility Services Pty Ltd', 'Heavy Duty Solvent')).toBe('Hard Surface Redgum')
+  expect(clientProductName('Redgum Facility Services Pty Ltd', 'Neutral Floor Wash')).toBe('Redgum Floor')
+  expect(clientProductName('redgum facility services', 'heavy  duty  solvent')).toBe('Hard Surface Redgum')
+  expect(clientProductName('Redgum Facility Services Pty Ltd', 'Toilet Bowl Gel')).toBe('Toilet Bowl Gel')
+})
+
+test('other clients keep the scanned name', () => {
+  expect(clientProductName('Fitzroy Trade Supplies', 'Heavy Duty Solvent')).toBe('Heavy Duty Solvent')
+  expect(clientProductName('', 'Neutral Floor Wash')).toBe('Neutral Floor Wash')
 })

@@ -16,11 +16,11 @@ test('useEditOrder maps args to the RPC parameter names', async () => {
   rpcMock.mockResolvedValue({ data: { ok: true, shortfalls: [] }, error: null })
   const { result } = renderHook(() => useEditOrder(), { wrapper })
   await result.current.mutateAsync({
-    orderId: 'o1', customer: 'Kingsmere Supply Partners', invoice: 'INV-1', notes: 'Handwritten: MYERS',
+    orderId: 'o1', customer: 'Kingsmere Supply Partners', invoice: 'INV-1', notes: 'Handwritten: REAR DOCK',
     lines: [{ product_id: 'p1', size_code: '5L', qty_needed: 8, qty_allocated: 2, is_empty: false }],
   })
   expect(rpcMock).toHaveBeenCalledWith('edit_order', {
-    p_order: 'o1', p_customer: 'Kingsmere Supply Partners', p_invoice: 'INV-1', p_notes: 'Handwritten: MYERS',
+    p_order: 'o1', p_customer: 'Kingsmere Supply Partners', p_invoice: 'INV-1', p_notes: 'Handwritten: REAR DOCK',
     p_lines: [{ product_id: 'p1', size_code: '5L', qty_needed: 8, qty_allocated: 2, is_empty: false }],
   })
 })

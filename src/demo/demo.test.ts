@@ -85,16 +85,58 @@ test('wrapping a short order records the shortfall as manufactured', async () =>
   expect(inferred.reduce((n, m) => n + m.quantity, 0)).toBe(gap)
 })
 
-test('sending a wrapped order archives it and takes it out of the working set', async () => {
+test('a wrapped order is booked before it goes; sending archives it and puts it on Out for delivery', async () => {
   const db = demoDb()
   const order = db.orders.find((o) => o.status === 'wrapped')!
   const archivedBefore = db.archive.length
+  expect((await supabase.rpc('send_order', { p_order: order.id })).data).toMatchObject({ ok: false, error_code: 'BAD_STATE' })
+  expect((await supabase.rpc('book_order', { p_order: order.id, p_freight_company: 'Freight broker 3', p_carrier: 'Carrier C' })).data.ok).toBe(true)
   const { data } = await supabase.rpc('send_order', { p_order: order.id })
   expect(data.ok).toBe(true)
   expect(db.orders.some((o) => o.id === order.id)).toBe(false)
   expect(db.lines.some((l) => l.order_id === order.id)).toBe(false)
   expect(db.archive.length).toBe(archivedBefore + 1)
   expect(db.archive.at(-1)!.source_id).toBe(order.id)
+  const out = (await supabase.rpc('out_for_delivery')).data as { source_id: string; freight_company: string }[]
+  expect(out.find((s) => s.source_id === order.id)).toMatchObject({ freight_company: 'Freight broker 3' })
+})
+
+test('a Freight broker 1 draft, then Check now, books the order automatically', async () => {
+  const db = demoDb()
+  const f = db.freight.find((x) => x.destination && db.orders.find((o) => o.id === x.order_id)?.status === 'wrapped')!
+  const r = await supabase.rpc('record_broker1_draft', { p_order: f.order_id, p_draft: { draft_id: 424242, number: 'PC424242', courier: 'Carrier A' } })
+  expect(r.data.ok).toBe(true)
+  const { demoFunction } = await import('./freight')
+  const run = demoFunction(db, 'freight-sync', {})
+  expect(run.body).toMatchObject({ status: 'done', counts: { moved: 1 } })
+  expect(db.orders.find((o) => o.id === f.order_id)).toMatchObject({ status: 'booked', freight_company: 'Freight broker 1', booked_via: 'sync' })
+})
+
+test('both brokers quote a measured order, and a No pallet one is refused', async () => {
+  const db = demoDb()
+  const { demoFunction } = await import('./freight')
+  const f = db.freight.find((x) => x.destination)!
+  const body = { order_id: f.order_id, destination: f.destination, pallets: f.pallets, extras: [] }
+  for (const action of ['quote', 'broker2_quote']) {
+    const r = demoFunction(db, 'freight', { action, ...body })
+    expect(r.status).toBe(200)
+    expect((r.body as { quotes: unknown[] }).quotes.length).toBeGreaterThan(0)
+  }
+  const loose = db.orders.find((o) => o.no_pallet && o.status === 'wrapped')!
+  expect(demoFunction(db, 'freight', { action: 'quote', ...body, order_id: loose.id }).status).toBe(422)
+})
+
+test('a stock check opens on its first tick and finishes with what was left unchecked', async () => {
+  const db = demoDb()
+  const p = db.products.find((x) => x.company === 'KC')!
+  const size = p.sizes[0]
+  const qty = db.stock.get(`${p.id}|${size}`) ?? 0
+  const r = await supabase.rpc('stock_check_correct', { p_product: p.id, p_size: size, p_position: 0, p_expected_qty: qty })
+  expect(r.data.ok).toBe(true)
+  const stale = await supabase.rpc('stock_check_correct', { p_product: p.id, p_size: size, p_position: 0, p_expected_qty: qty + 1, p_check: r.data.check_id })
+  expect(stale.data).toMatchObject({ ok: false, error_code: 'STOCK_CHANGED' })
+  expect((await supabase.rpc('finish_stock_check', { p_check: r.data.check_id, p_unchecked: [] })).data.ok).toBe(true)
+  expect(db.stockChecks.filter((c) => c.finished_at === null)).toHaveLength(0)
 })
 
 test('deleting an order gives its boxes back, but never invents bottles', async () => {

@@ -6,6 +6,9 @@ import { AuthProvider } from './auth/AuthProvider'
 import App from './App'
 import { ErrorBoundary } from './app/ErrorBoundary'
 import './index.css'
+import { installFetchShim } from './demo/fetchShim'
+
+installFetchShim()
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

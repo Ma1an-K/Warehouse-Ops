@@ -14,6 +14,8 @@ export type ManagedUser = {
   pin: string | null
   /** A row with no auth user cannot sign in, whatever its PIN. */
   can_log_in: boolean
+  /** Shown the in-app notice when someone else wraps an Order (0075). */
+  wrapped_alerts: boolean
 }
 
 const invalidate = () => queryClient.invalidateQueries({ queryKey: ['managed-users'] })
@@ -65,5 +67,17 @@ export function useSetUserActive() {
     mutationFn: (v: { id: string; active: boolean }) =>
       rpc(v.active ? 'admin_reactivate_user' : 'admin_deactivate_user', { p_user: v.id }),
     onSuccess: invalidate,
+  })
+}
+
+export function useSetWrappedAlerts() {
+  return useMutation({
+    mutationFn: (v: { id: string; on: boolean }) =>
+      rpc('admin_set_wrapped_alerts', { p_user: v.id, p_on: v.on }),
+    onSuccess: () => {
+      invalidate()
+      // An admin switching their own takes effect without a reload.
+      queryClient.invalidateQueries({ queryKey: ['wrapped-alerts'] })
+    },
   })
 }

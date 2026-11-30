@@ -8,9 +8,10 @@ export type Shift = {
   time_in: string | null
   time_out: string | null
   total_hours: number | null
+  notes: string | null
 }
 
-type RawShift = { work_date: string; time_in: string | null; time_out: string | null; total_hours: string | number | null }
+type RawShift = { work_date: string; time_in: string | null; time_out: string | null; total_hours: string | number | null; notes: string | null }
 
 /** The signed-in worker's shifts across an inclusive YYYY-MM-DD range. */
 export function useMyShifts(from: string, to: string) {
@@ -22,7 +23,7 @@ export function useMyShifts(from: string, to: string) {
     queryFn: async (): Promise<Shift[]> => {
       const { data, error } = await supabase
         .from('shifts')
-        .select('work_date, time_in, time_out, total_hours')
+        .select('work_date, time_in, time_out, total_hours, notes')
         // MUST filter explicitly: the RLS select policy is own-OR-admin, so an
         // admin would otherwise read every worker's rows into their own summary.
         .eq('user_id', uid)
@@ -33,6 +34,7 @@ export function useMyShifts(from: string, to: string) {
       return ((data ?? []) as RawShift[]).map((r) => ({
         work_date: r.work_date, time_in: r.time_in, time_out: r.time_out,
         total_hours: r.total_hours === null ? null : Number(r.total_hours),
+        notes: r.notes,
       }))
     },
   })
@@ -41,7 +43,7 @@ export function useMyShifts(from: string, to: string) {
 export function useLogShift() {
   const { user } = useAuth()
   return useMutation({
-    mutationFn: async (v: { work_date: string; time_in: string; time_out: string }) => {
+    mutationFn: async (v: { work_date: string; time_in: string; time_out: string; notes: string | null }) => {
       const { error } = await supabase
         .from('shifts')
         .upsert({ user_id: user?.id ?? '', ...v }, { onConflict: 'user_id,work_date' })

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Beaker, Camera, CheckCircle2, ClipboardList, Clock, Factory, PackageCheck } from 'lucide-react'
+import { Beaker, Camera, CheckCircle2, ClipboardList, Clock, Factory, PackageCheck, Truck } from 'lucide-react'
 import { useAuth } from '../auth/useAuth'
 import { useOrders, useOrderCounts } from '../lib/orders'
 import { useStock } from '../lib/stock'
@@ -17,7 +17,7 @@ export function DashboardPage() {
 
   const { data: orders } = useOrders('in_progress')
   const { data: stock } = useStock()
-  const counts = useOrderCounts().data ?? { in_progress: 0, wrapped: 0 }
+  const counts = useOrderCounts().data ?? { in_progress: 0, wrapped: 0, booked: 0 }
   const { data: madeToday } = useManufacturedOn(today)
   const colourOf = useProductColours()
 
@@ -71,14 +71,20 @@ export function DashboardPage() {
                 {waiting.slice(0, 5).map((o) => {
                   const done = o.lines.filter((l) => l.qty_allocated >= l.qty_needed).length
                   return (
-                    <li key={o.id} className="row-item">
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-medium">{o.customer_name}</span>
-                        {o.invoice_number && <span className="num block text-xs muted">#{o.invoice_number}</span>}
-                      </span>
-                      <span className={`num text-sm font-semibold ${qtyClass(done, o.lines.length)}`}>
-                        {done}/{o.lines.length}
-                      </span>
+                    <li key={o.id}>
+                      {/* The dashboard says which orders are waiting; the answer to
+                          "what's left on this one" lives on the Orders page, so the
+                          row goes there and opens the order rather than being a
+                          dead end you have to navigate to by hand. */}
+                      <Link to={`/orders?order=${o.id}`} className="row-item hover:border-[var(--accent-line)]">
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-medium">{o.customer_name}</span>
+                          {o.invoice_number && <span className="num block text-xs muted">#{o.invoice_number}</span>}
+                        </span>
+                        <span className={`num text-sm font-semibold ${qtyClass(done, o.lines.length)}`}>
+                          {done}/{o.lines.length}
+                        </span>
+                      </Link>
                     </li>
                   )
                 })}
@@ -87,11 +93,19 @@ export function DashboardPage() {
             )}
         </SectionCard>
 
-        <SectionCard title="Wrapped" description="Ready to send out" icon={PackageCheck}
+        <SectionCard title="Wrapped" description="Freight to book" icon={PackageCheck}
           tone="neutral" count={counts.wrapped}
-          to={<Link to="/orders" className="text-[var(--accent-ink)]">Open orders →</Link>}>
+          to={<Link to="/freight" className="text-[var(--accent-ink)]">Open freight →</Link>}>
           <p className="text-sm muted">
-            {counts.wrapped === 0 ? 'Nothing is waiting to go out.' : 'Wrapped and waiting on the truck.'}
+            {counts.wrapped === 0 ? 'Nothing is waiting on freight.' : 'Wrapped and waiting for freight to be booked.'}
+          </p>
+        </SectionCard>
+
+        <SectionCard title="Booked" description="Ready to send out" icon={Truck}
+          tone="neutral" count={counts.booked}
+          to={<Link to="/freight" className="text-[var(--accent-ink)]">Open freight →</Link>}>
+          <p className="text-sm muted">
+            {counts.booked === 0 ? 'Nothing is waiting to go out.' : 'Booked and waiting on the truck.'}
           </p>
         </SectionCard>
 

@@ -1,16 +1,22 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClientProvider } from '@tanstack/react-query'
+import { MemoryRouter } from 'react-router-dom'
 import { queryClient } from '../lib/queryClient'
 import { OrdersPage } from './OrdersPage'
 
+// The Freight broker 1 sync's marks are tested in ConsignmentMark.test.tsx; here it has found nothing, and reads nothing.
+vi.mock('../lib/freightSync', async (orig) => ({
+  ...(await orig<typeof import('../lib/freightSync')>()),
+  useFreightSync: () => ({ isSuccess: true, data: { consignments: [], links: [], lastRun: null, lastGoodRun: null } }),
+}))
 vi.mock('../lib/stock', () => ({ useStock: () => ({
   data: [{ product_id: 'p1', product_name: 'Heavy Duty Solvent', size_code: '5L', quantity: 2 }],
 }) }))
 vi.mock('../lib/productColours', () => ({ useProductColours: () => () => null }))
 vi.mock('../lib/orders', async (orig) => ({
   ...(await orig<typeof import('../lib/orders')>()),
-  useOrderCounts: () => ({ data: { in_progress: 1, wrapped: 0 } }),
+  useOrderCounts: () => ({ data: { in_progress: 1, wrapped: 0, booked: 0 } }),
   useOrders: (status: string) => ({
     data: status === 'in_progress' ? [{
       id: 'o1', customer_name: 'Kingsmere Supply Partners', invoice_number: 'INV-1', notes: null,
@@ -24,7 +30,8 @@ vi.mock('../lib/orders', async (orig) => ({
   }),
 }))
 
-const wrap = (ui: React.ReactNode) => <QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>
+const wrap = (ui: React.ReactNode) =>
+  <MemoryRouter><QueryClientProvider client={queryClient}>{ui}</QueryClientProvider></MemoryRouter>
 
 test('an empty line reads as "<product> Empty" with a unit count, not a fraction', async () => {
   render(wrap(<OrdersPage />))

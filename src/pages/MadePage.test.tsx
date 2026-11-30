@@ -71,6 +71,34 @@ test('download passes the displayed day and its grid', async () => {
   )
 })
 
+test('print asks for landscape while the dialog is open, and cleans up after', async () => {
+  let pageRuleWhileOpen = ''
+  const print = vi.fn(() => {
+    pageRuleWhileOpen = [...document.head.querySelectorAll('style[media=print]')]
+      .map((s) => s.textContent).join('')
+  })
+  vi.stubGlobal('print', print)
+
+  render(<MadePage />)
+  await userEvent.click(screen.getByRole('button', { name: /^print$/i }))
+
+  expect(print).toHaveBeenCalled()
+  expect(pageRuleWhileOpen).toContain('size: landscape')
+  // Every other page in the app still prints portrait.
+  expect(document.head.querySelectorAll('style[media=print]')).toHaveLength(0)
+  vi.unstubAllGlobals()
+})
+
+test('the sheet printed is the workbook grid, not the page', async () => {
+  const { container } = render(<MadePage />)
+  const sheet = container.querySelector('.print-sheet')!
+  const heads = [...sheet.querySelectorAll('thead th')].map((th) => th.textContent)
+  expect(heads).toEqual(['Products', '500ml', '750ml', '1L', '5L', '10L', '20L'])
+  // and it follows the day on screen
+  await userEvent.click(screen.getByRole('button', { name: /previous day/i }))
+  expect(container.querySelector('.print-sheet-title')).toHaveTextContent('Wed 29 Jul')
+})
+
 test('week and month jumps move by the right amount', async () => {
   render(<MadePage />)
   await userEvent.click(screen.getByRole('button', { name: /previous week/i }))

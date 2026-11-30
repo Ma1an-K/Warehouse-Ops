@@ -35,9 +35,9 @@ test('useMyShifts scopes the query to the signed-in user', async () => {
 
 test('useLogShift upserts on user + date', async () => {
   const { result } = renderHook(() => useLogShift(), { wrapper })
-  await result.current.mutateAsync({ work_date: '2026-07-23', time_in: '07:00', time_out: '14:30' })
+  await result.current.mutateAsync({ work_date: '2026-07-23', time_in: '07:00', time_out: '14:30', notes: null })
   expect(upsert).toHaveBeenCalledWith(
-    { user_id: 'u1', work_date: '2026-07-23', time_in: '07:00', time_out: '14:30' },
+    { user_id: 'u1', work_date: '2026-07-23', time_in: '07:00', time_out: '14:30', notes: null },
     { onConflict: 'user_id,work_date' },
   )
 })

@@ -6,7 +6,7 @@ const REAL = {
     message: 'New order added to live orders for Harbourline Cleaning Supplies, with invoice no - 00041207',
     client_name: 'Harbourline Cleaning Supplies',
     invoice_no: '00041207',
-    notes: 'Handwritten: MYERS',
+    notes: 'Handwritten: REAR DOCK',
     product_array: [['Neutral Floor Wash', '5L', 5, null, 0], ['Heavy Duty Solvent', '5L', 10, null, 0], ['Toilet Bowl Gel', '5L', 5, null, 0]],
   },
 }
@@ -15,7 +15,7 @@ test('parses a real scanner response, keeping only name, size and qty', () => {
   const out = parseScanResponse(REAL)
   expect(out.client_name).toBe('Harbourline Cleaning Supplies')
   expect(out.invoice_no).toBe('00041207')
-  expect(out.notes).toBe('Handwritten: MYERS')
+  expect(out.notes).toBe('Handwritten: REAR DOCK')
   expect(out.lines).toEqual([
     { name: 'Neutral Floor Wash', size_code: '5L', qty: 5 },
     { name: 'Heavy Duty Solvent', size_code: '5L', qty: 10 },
@@ -165,4 +165,36 @@ test('a non-JSON body is BAD_RESPONSE and quotes what arrived', async () => {
 test('JSON of the wrong shape is BAD_RESPONSE and quotes it too', async () => {
   respond({ text: async () => '{"output":{"client_name":"A"}}' })
   await expect(call()).rejects.toMatchObject({ code: 'BAD_RESPONSE', detail: '{"output":{"client_name":"A"}}' })
+})
+
+test('the Ship To address is read when the scanner sends one, and is optional', () => {
+  const lines = [['X', '1L', 2]]
+  const withAddress = parseScanResponse({ output: {
+    product_array: lines,
+    ship_to: { name: 'Ellery & Sons Pty Ltd', street: '12 Lantern St', suburb: 'Lantern', state: 'NSW', postcode: '2165' },
+  } })
+  expect(withAddress.ship_to).toEqual({ name: 'Ellery & Sons Pty Ltd', street: '12 Lantern St', suburb: 'Lantern', state: 'NSW', postcode: '2165' })
+
+  expect(parseScanResponse({ output: { product_array: lines } }).ship_to).toBeNull()
+  // every part unreadable is the same as no address, not a failed scan
+  expect(parseScanResponse({ output: { product_array: lines, ship_to: { name: '', street: '', suburb: '', state: '', postcode: '' } } }).ship_to).toBeNull()
+})
+
+describe('the customer PO', () => {
+  const base = REAL.output
+
+  test('is read when the scanner sends one', () => {
+    expect(parseScanResponse({ output: { ...base, purchase_order: ' PV317044 ' } }).purchase_order).toBe('PV317044')
+  })
+
+  test('is none when missing (n8n not yet asking for it), not a string, or "None"', () => {
+    // the live workflow today sends no purchase_order key at all
+    expect(parseScanResponse(REAL).purchase_order).toBe('')
+    for (const po of [undefined, 42, null, 'None', 'none ', '  '])
+      expect(parseScanResponse({ output: { ...base, purchase_order: po } }).purchase_order).toBe('')
+  })
+
+  test('is cut to 50 characters', () => {
+    expect(parseScanResponse({ output: { ...base, purchase_order: 'P'.repeat(300) } }).purchase_order).toBe('P'.repeat(50))
+  })
 })

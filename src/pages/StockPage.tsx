@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useSetStockQuantity, useStock, type StockRow } from '../lib/stock'
 import { useProductColours } from '../lib/productColours'
 
@@ -88,7 +89,11 @@ export function StockPage() {
   return (
     <div className="pb-8">
       <div className="page-head space-y-2">
-        <h1 className="page-title">Live stock</h1>
+        <div className="flex items-center gap-3">
+          <h1 className="page-title">Live stock</h1>
+          {/* The weekly walk round the shelves, in shelf order. */}
+          <Link to="/stock/check" className="btn btn-primary btn-sm ml-auto">Stock check</Link>
+        </div>
         <input type="search" placeholder="Search stock…" value={query} onChange={(e) => setQuery(e.target.value)}
           className="field w-full" />
         {/* One control with two halves: the grouping is a single either/or. */}

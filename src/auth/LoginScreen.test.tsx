@@ -55,6 +55,21 @@ test('a correct PIN says nothing — the app takes over', async () => {
   expect(screen.queryByRole('alert')).toBeNull()
 })
 
+// Office staff sign in at a desk. Typing the PIN has to work.
+test('a PIN typed on the keyboard signs in', async () => {
+  loginWithPin.mockResolvedValue({ ok: true })
+  render(<LoginScreen />)
+  await userEvent.keyboard('0904')
+  expect(loginWithPin).toHaveBeenCalledWith('0904')
+})
+
+test('backspace corrects a mistyped digit', async () => {
+  loginWithPin.mockResolvedValue({ ok: true })
+  render(<LoginScreen />)
+  await userEvent.keyboard('097{Backspace}04')
+  expect(loginWithPin).toHaveBeenCalledWith('0904')
+})
+
 test('shows that it is working while the request is in flight', async () => {
   let settle: (v: { ok: boolean }) => void = () => {}
   loginWithPin.mockReturnValue(new Promise((res) => { settle = res }))

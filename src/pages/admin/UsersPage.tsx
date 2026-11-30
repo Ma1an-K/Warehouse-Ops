@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useAuth } from '../../auth/useAuth'
 import {
-  useManagedUsers, useCreateUser, useSetUserRole, useSetUserPin, useSetUserActive,
+  useManagedUsers, useCreateUser, useSetUserRole, useSetUserPin, useSetUserActive, useSetWrappedAlerts,
   type ManagedUser, type Role,
 } from '../../lib/users'
 import { ConfirmDialog } from '../ConfirmDialog'
@@ -10,7 +10,7 @@ const MESSAGES: Record<string, string> = {
   FORBIDDEN: 'You do not have permission to do that.',
   LAST_OWNER: 'This is the only owner left. Appoint another owner first.',
   NAME_REQUIRED: 'Enter a name.',
-  BAD_PIN: 'A PIN must be 4 to 12 digits.',
+  BAD_PIN: 'A PIN must be exactly 4 digits.',
   BAD_ROLE: 'Pick a role.',
   PIN_TAKEN: 'That PIN is already in use. Choose another.',
   AUTH_FAILED: 'Could not create the sign-in for that person. Try again.',
@@ -27,7 +27,7 @@ function raised(e: unknown): string {
   return 'CREATE_FAILED'
 }
 
-const digits = (s: string) => s.replace(/\D/g, '').slice(0, 12)
+const digits = (s: string) => s.replace(/\D/g, '').slice(0, 4)
 const ROLE_LABEL: Record<Role, string> = { employee: 'Employee', admin: 'Admin', owner: 'Owner' }
 
 function CreateUserDialog({ canAppointOwner, onDone }: {
@@ -39,7 +39,7 @@ function CreateUserDialog({ canAppointOwner, onDone }: {
   const [role, setRole] = useState<Role>('employee')
   const [error, setError] = useState<string | null>(null)
 
-  const ready = name.trim().length > 0 && /^\d{4,12}$/.test(pin)
+  const ready = name.trim().length > 0 && /^\d{4}$/.test(pin)
 
   async function submit() {
     setError(null)
@@ -68,7 +68,7 @@ function CreateUserDialog({ canAppointOwner, onDone }: {
             <input aria-label="pin" inputMode="numeric" value={pin}
               onChange={(e) => { setPin(digits(e.target.value)); setError(null) }}
               className="field num mt-1 w-full tracking-widest" /></label>
-          <p className="text-xs muted">4 to 12 digits. This is what they type to sign in.</p>
+          <p className="text-xs muted">4 digits. This is what they type to sign in.</p>
 
           <div>
             <p className="field-label mb-1">Role</p>
@@ -95,6 +95,7 @@ function UserRow({ user, isOwner, meId }: { user: ManagedUser; isOwner: boolean;
   const setRole = useSetUserRole()
   const setPin = useSetUserPin()
   const setActive = useSetUserActive()
+  const setAlerts = useSetWrappedAlerts()
   const [shown, setShown] = useState(false)
   const [editingPin, setEditingPin] = useState(false)
   const [draftPin, setDraftPin] = useState('')
@@ -145,6 +146,19 @@ function UserRow({ user, isOwner, meId }: { user: ManagedUser; isOwner: boolean;
         </div>
       </div>
 
+      {/* A preference, not a permission: any admin sets anyone's, so it sits
+          outside the controls an admin may be refused. */}
+      <div className="mt-3 flex items-center justify-between gap-3 border-t border-[var(--line)] pt-3">
+        <span className="text-sm">
+          Wrapped alerts
+          <span className="block text-xs muted">A notice in the app when someone else wraps an Order.</span>
+        </span>
+        <button type="button" role="switch" aria-checked={user.wrapped_alerts}
+          aria-label={`Wrapped alerts for ${user.name}`} disabled={setAlerts.isPending}
+          onClick={() => run(() => setAlerts.mutateAsync({ id: user.id, on: !user.wrapped_alerts }))}
+          className="switch" />
+      </div>
+
       {mayManage && (
         <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[var(--line)] pt-3">
           <div role="group" aria-label={`role for ${user.name}`} className="flex flex-wrap gap-2">
@@ -182,7 +196,7 @@ function UserRow({ user, isOwner, meId }: { user: ManagedUser; isOwner: boolean;
                 <input aria-label="new pin" inputMode="numeric" value={draftPin}
                   onChange={(e) => { setDraftPin(digits(e.target.value)); setError(null) }}
                   className="field num mt-1 w-full tracking-widest" /></label>
-              <p className="text-xs muted">4 to 12 digits. They sign in with this from now on.</p>
+              <p className="text-xs muted">4 digits. They sign in with this from now on.</p>
               {error && <p role="alert" className="text-[var(--danger)]">{error}</p>}
             </div>
           } />

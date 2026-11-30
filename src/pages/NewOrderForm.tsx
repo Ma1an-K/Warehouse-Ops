@@ -2,6 +2,9 @@ import { useState } from 'react'
 import { useProducts } from '../lib/products'
 import { useCreateOrder, type NewOrderLine } from '../lib/orders'
 import { SearchSelect } from './SearchSelect'
+import { ShipToFields } from './ShipToFields'
+import { EMPTY_SHIP_TO, parseShipTo, type ShipTo } from '../lib/shipTo'
+import { PurchaseOrderField } from './PurchaseOrderField'
 
 const MESSAGES: Record<string, string> = {
   NAME_REQUIRED: 'Customer name is required.',
@@ -16,8 +19,10 @@ export function NewOrderForm({ onDone }: { onDone: () => void }) {
   const create = useCreateOrder()
   const [customer, setCustomer] = useState('')
   const [invoice, setInvoice] = useState('')
+  const [purchaseOrder, setPurchaseOrder] = useState('')
   const [allocate, setAllocate] = useState(true)
   const [notes, setNotes] = useState('')
+  const [shipTo, setShipTo] = useState<ShipTo>(EMPTY_SHIP_TO)
   const [lineEmpty, setLineEmpty] = useState(false)
   const [lines, setLines] = useState<(NewOrderLine & { name: string })[]>([])
   const [pid, setPid] = useState(''); const [size, setSize] = useState(''); const [qty, setQty] = useState('1')
@@ -38,7 +43,7 @@ export function NewOrderForm({ onDone }: { onDone: () => void }) {
     setError(null)
     let r
     try {
-      r = await create.mutateAsync({ customer, invoice: invoice || null, allocate, notes: notes || null, lines: lines.map(({ product_id, size_code, qty, empty }) => ({ product_id, size_code, qty, empty })) })
+      r = await create.mutateAsync({ customer, invoice: invoice || null, allocate, notes: notes || null, shipTo: parseShipTo(shipTo), purchaseOrder: purchaseOrder.trim() || null, lines: lines.map(({ product_id, size_code, qty, empty }) => ({ product_id, size_code, qty, empty })) })
     } catch { setError('Something went wrong — try again.'); return }
     if (r.ok) onDone(); else setError(MESSAGES[r.error_code ?? ''] ?? 'Could not create order.')
   }
@@ -58,9 +63,13 @@ export function NewOrderForm({ onDone }: { onDone: () => void }) {
           <input aria-label="customer" value={customer} onChange={(e) => setCustomer(e.target.value)} className="field mt-1 w-full" /></label>
         <label className="block"><span className="field-label">Invoice (optional)</span>
           <input aria-label="invoice" value={invoice} onChange={(e) => setInvoice(e.target.value)} className="field num mt-1 w-full" /></label>
+        <PurchaseOrderField label="Customer PO (optional)" value={purchaseOrder} onChange={setPurchaseOrder} />
         <label className="block"><span className="field-label">Notes (optional)</span>
           <textarea aria-label="notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} className="field mt-1 w-full py-2" /></label>
       </section>
+
+      <ShipToFields value={shipTo} onChange={setShipTo}
+        hint="Optional. Freight starts from this once the order is wrapped." />
 
       <section className="card space-y-3 p-4">
         <h2 className="section-label">Add a product</h2>

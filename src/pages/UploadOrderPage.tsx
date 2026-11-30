@@ -3,9 +3,12 @@ import { useNavigate } from 'react-router-dom'
 import { useProducts } from '../lib/products'
 import { useCreateOrder } from '../lib/orders'
 import { useScanOrder, ScanError, type ScannedOrder } from '../lib/scan'
-import { matchProduct } from '../lib/productMatch'
+import { matchProduct, clientProductName } from '../lib/productMatch'
+import { EMPTY_SHIP_TO, parseShipTo, type ShipTo } from '../lib/shipTo'
 import { SearchSelect } from './SearchSelect'
 import { NewOrderForm } from './NewOrderForm'
+import { ShipToFields } from './ShipToFields'
+import { PurchaseOrderField } from './PurchaseOrderField'
 import { CameraIcon, UploadIcon } from '../app/icons'
 
 const SCAN_MESSAGES: Record<string, string> = {
@@ -55,7 +58,9 @@ export function UploadOrderPage({ initialFile, onDone, onCancel }: {
   const [scanned, setScanned] = useState<ScannedOrder | null>(null)
   const [customer, setCustomer] = useState('')
   const [invoice, setInvoice] = useState('')
+  const [purchaseOrder, setPurchaseOrder] = useState('')
   const [notes, setNotes] = useState('')
+  const [shipTo, setShipTo] = useState<ShipTo>(EMPTY_SHIP_TO)
   const [rows, setRows] = useState<Row[]>([])
   const [error, setError] = useState<string | null>(null)
   const [elapsed, setElapsed] = useState(0)
@@ -87,10 +92,12 @@ export function UploadOrderPage({ initialFile, onDone, onCancel }: {
       setScanned(out)
       setCustomer(out.client_name)
       setInvoice(out.invoice_no)
+      setPurchaseOrder(out.purchase_order ?? '')
       setNotes(out.notes)
+      setShipTo(out.ship_to ?? EMPTY_SHIP_TO)
       const next = out.lines.map((l, i) => {
         const { base, empty } = splitEmpty(l.name)
-        return { id: i, scanned_name: l.name, product_id: resolve(base), size_code: l.size_code, qty: String(l.qty), empty }
+        return { id: i, scanned_name: l.name, product_id: resolve(clientProductName(out.client_name, base)), size_code: l.size_code, qty: String(l.qty), empty }
       })
       setRows(next)
       // Decided once, here: lines needing attention start open. Deriving it per
@@ -132,7 +139,7 @@ export function UploadOrderPage({ initialFile, onDone, onCancel }: {
     }
     let r
     try {
-      r = await create.mutateAsync({ customer, invoice: invoice || null, notes: notes || null, allocate, lines })
+      r = await create.mutateAsync({ customer, invoice: invoice || null, notes: notes || null, allocate, lines, shipTo: parseShipTo(shipTo), purchaseOrder: purchaseOrder.trim() || null })
     } catch { setError('Something went wrong — try again.'); return }
     if (!r.ok) { setError(CREATE_MESSAGES[r.error_code ?? ''] ?? 'Could not create the order.'); return }
     if (onDone) onDone(); else navigate('/orders')
@@ -185,10 +192,16 @@ export function UploadOrderPage({ initialFile, onDone, onCancel }: {
             <label className="block"><span className="field-label">Invoice</span>
               <input aria-label="invoice" value={invoice} onChange={(e) => setInvoice(e.target.value)}
                 className="field num mt-1 w-full" /></label>
+            <PurchaseOrderField label="Customer PO" value={purchaseOrder} onChange={setPurchaseOrder} />
             <label className="block"><span className="field-label">Notes</span>
               <textarea aria-label="notes" value={notes} rows={2} onChange={(e) => setNotes(e.target.value)}
                 className="field mt-1 w-full py-2" /></label>
           </section>
+
+          <ShipToFields value={shipTo} onChange={setShipTo}
+            hint={scanned.ship_to
+              ? 'Read from the invoice. Fix anything that is wrong; freight starts from this.'
+              : "The scanner didn't read a delivery address. Add one, or leave it blank."} />
 
           <div>
             <h2 className="section-label mb-2">Products · {rows.length}</h2>

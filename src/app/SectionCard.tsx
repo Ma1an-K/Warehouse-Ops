@@ -13,9 +13,15 @@ export type Tone = 'accent' | 'warn' | 'neutral'
  * already use. Product colours stay where they belong, on the products.
  */
 export function SectionCard({
-  title, description, icon: Icon, tone = 'neutral', count, to, defaultOpen = true, children,
+  title, ariaLabel, description, icon: Icon, tone = 'neutral', count, to, defaultOpen = true, children,
 }: {
   title: string
+  /**
+   * The name assistive tech and tests address the card by, when the visible title
+   * carries more than that — a raw invoice shows "INV-8803 · Base Concentrate A" but is
+   * still the invoice INV-8803. Defaults to the title.
+   */
+  ariaLabel?: string
   description?: string
   icon: LucideIcon
   tone?: Tone
@@ -29,8 +35,8 @@ export function SectionCard({
   const [open, setOpen] = useState(defaultOpen)
 
   return (
-    <section aria-label={title} className={`card overflow-hidden section-${tone}`}>
-      <button type="button" aria-expanded={open} aria-label={`${open ? 'collapse' : 'expand'} ${title}`}
+    <section aria-label={ariaLabel ?? title} className={`card overflow-hidden section-${tone}`}>
+      <button type="button" aria-expanded={open} aria-label={`${open ? 'collapse' : 'expand'} ${ariaLabel ?? title}`}
         onClick={() => setOpen((v) => !v)}
         className="flex w-full items-center gap-3 p-3 text-left">
         <span className="chip" aria-hidden="true"><Icon /></span>

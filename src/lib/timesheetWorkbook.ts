@@ -79,7 +79,9 @@ export function buildTimesheetSheets({ from, to, shifts, records, products, only
   const users = [...byUser.values()].sort((a, b) => a.name.localeCompare(b.name))
   for (const u of users) {
     const data = [
-      [head('Date'), head('Day'), head('Time in'), head('Time out'), head('Total_hours'), head('Approval')],
+      // Notes sits beside the hours it explains; Approval stays last, as the
+      // accountant's template has it — the column they sign moves right by one.
+      [head('Date'), head('Day'), head('Time in'), head('Time out'), head('Total_hours'), head('Notes'), head('Approval')],
       ...days.map((d) => {
         const s = u.rows.get(d)
         const inFrac = timeFraction(s?.time_in ?? null)
@@ -90,6 +92,7 @@ export function buildTimesheetSheets({ from, to, shifts, records, products, only
           inFrac === null ? { ...border } : { ...border, value: inFrac, type: Number, format: 'h:mm' },
           outFrac === null ? { ...border } : { ...border, value: outFrac, type: Number, format: 'h:mm' },
           s?.total_hours == null ? { ...border } : { ...border, value: s.total_hours, type: Number },
+          s?.notes ? { ...border, value: s.notes, type: String, wrap: true } : { ...border },
           { ...border }, // Approval — left blank for the accountant, as in the example
         ]
       }),
@@ -103,9 +106,10 @@ export function buildTimesheetSheets({ from, to, shifts, records, products, only
           value: `Week total: ${Math.round([...u.rows.values()].reduce((sum, s) => sum + (s.total_hours ?? 0), 0) * 100) / 100}`,
         },
         null,
+        null,
       ],
     ]
-    sheets.push({ sheet: u.name.slice(0, 31), data, columns: [{ width: 13 }, { width: 12 }, { width: 10 }, { width: 10 }, { width: 13 }, { width: 11 }] })
+    sheets.push({ sheet: u.name.slice(0, 31), data, columns: [{ width: 13 }, { width: 12 }, { width: 10 }, { width: 10 }, { width: 13 }, { width: 34 }, { width: 11 }] })
   }
 
   // ---- one sheet per day that had manufacturing ----
